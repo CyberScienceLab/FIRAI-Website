@@ -1,0 +1,16 @@
+# Alternative deploy target to .github/workflows/deploy.yml (GitHub Pages).
+# Use one or the other for afirm.cybersciencelab.com, not both — see README
+# "Deployment" section. If using Netlify: set the custom domain in the
+# Netlify dashboard instead of the CNAME file the GitHub Pages workflow
+# writes, and enable "Update on parent repo" or a build hook so pushes to
+# afirm-data's main branch trigger a rebuild here too.
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Netlify doesn't check out submodules by default in all plans; if the build
+# fails to find ./afirm-data, enable "Submodules" in Site settings > Build &
+# deploy, or add: git submodule update --init --recursive to the command.

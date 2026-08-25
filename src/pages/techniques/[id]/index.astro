@@ -1,0 +1,191 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHeader from "../../../components/PageHeader.astro";
+import Section from "../../../components/Section.astro";
+import { loadAfirmData, getSubTechniques, hasDetailPage, getPhase, getEvidenceClass } from "../../../lib/afirm";
+
+export function getStaticPaths() {
+  const { techniques } = loadAfirmData();
+  return techniques.filter(hasDetailPage).map((t) => ({ params: { id: t.id } }));
+}
+
+const { id } = Astro.params;
+const { techniques, readiness } = loadAfirmData();
+const technique = techniques.find((t) => t.id === id)!;
+const subTechniques = getSubTechniques(technique.id);
+const parent = technique.sub_of ? techniques.find((t) => t.id === technique.sub_of) : null;
+const readinessById = Object.fromEntries(readiness.map((r) => [r.id, r]));
+const cp = technique.claim_profile;
+const phase = getPhase(technique.phase);
+const evidenceClassNames = technique.evidence_classes.map((ecId) => {
+  const ec = getEvidenceClass(ecId);
+  return ec ? `${ec.id} — ${ec.name}` : ecId;
+});
+
+const maturityClass: Record<string, string> = {
+  Established: "border-accent-600 text-accent-600",
+  Demonstrated: "border-brand-700 text-brand-700",
+  Proposed: "border-slate-500 text-slate-500",
+};
+
+const breadcrumbs = [
+  { label: "Matrix", href: "/" },
+  ...(parent ? [{ label: parent.id, href: hasDetailPage(parent) ? `/techniques/${parent.id}/` : undefined }] : []),
+  { label: technique.id },
+];
+---
+<Base title={`${technique.id} — ${technique.name}`}>
+  <PageHeader breadcrumbs={breadcrumbs} eyebrow={technique.phase} title={`${technique.id} — ${technique.name}`}>
+  </PageHeader>
+
+  <Section>
+    <span class={`inline-block border px-1.5 py-0.5 font-sans text-xs font-bold uppercase tracking-wide ${maturityClass[technique.maturity.base]}`}>
+      {technique.maturity.base}
+    </span>
+    {technique.maturity.qualification && (
+      <span class="ml-2 text-sm text-slate-600">({technique.maturity.qualification})</span>
+    )}
+
+    {subTechniques.length > 0 && (
+      <div class="mt-8 border-t border-slate-200 pt-6">
+        <h2 class="font-sans text-xl font-bold text-brand-950">Sub-techniques</h2>
+        <ul class="mt-3 space-y-1.5">
+          {subTechniques.map((s) => (
+            <li>
+              {hasDetailPage(s) ? (
+                <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${s.id}/`}>{s.id} — {s.name}</a>
+              ) : (
+                <span class="text-slate-700">{s.id} — {s.name}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    {technique.description && (
+      <div class="mt-8 border-t border-slate-200 pt-6">
+        <h2 class="font-sans text-xl font-bold text-brand-950">Description</h2>
+        <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{technique.description}</p>
+      </div>
+    )}
+
+    {technique.notes && (
+      <div class="mt-8 border-t border-slate-200 pt-6">
+        <h2 class="font-sans text-xl font-bold text-brand-950">Notes</h2>
+        <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{technique.notes}</p>
+      </div>
+    )}
+
+    <div class="mt-8 border-t border-slate-200 pt-6">
+      <h2 class="font-sans text-xl font-bold text-brand-950">Metadata</h2>
+      <table class="mt-3 w-full border-collapse">
+        <tbody>
+          <tr class="border-b border-slate-200">
+            <th class="w-48 px-0 py-2 text-left font-sans text-sm font-bold text-brand-950">Phase</th>
+            <td class="px-0 py-2 text-sm text-slate-700">{technique.phase}{phase && ` — ${phase.name}`}</td>
+          </tr>
+          <tr class="border-b border-slate-200">
+            <th class="w-48 px-0 py-2 text-left font-sans text-sm font-bold text-brand-950">Evidence classes</th>
+            <td class="px-0 py-2 text-sm text-slate-700">{evidenceClassNames.join(", ")}</td>
+          </tr>
+          <tr class="border-b border-slate-200">
+            <th class="w-48 px-0 py-2 text-left align-top font-sans text-sm font-bold text-brand-950">Access capability</th>
+            <td class="px-0 py-2 text-sm text-slate-700">
+              {technique.access_capability.length ? technique.access_capability.join(" / ") : "—"}
+              <div class="mt-1 text-xs text-slate-500">Capability/coverage only — not a claim-strength scale.</div>
+            </td>
+          </tr>
+          <tr class="border-b border-slate-200">
+            <th class="w-48 px-0 py-2 text-left font-sans text-sm font-bold text-brand-950">Status</th>
+            <td class="px-0 py-2 text-sm text-slate-700">{technique.status}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    {cp && (cp.does_establish?.length || cp.does_not_establish?.length) && (
+      <div class="mt-8 border-t border-slate-200 pt-6">
+        <h2 class="font-sans text-xl font-bold text-brand-950">Claim &amp; Validation Profile</h2>
+        {cp.does_establish && cp.does_establish.length > 0 && (
+          <>
+            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Does establish</h3>
+            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.does_establish.map((x) => <li>{x}</li>)}</ul>
+          </>
+        )}
+        {cp.does_not_establish && cp.does_not_establish.length > 0 && (
+          <>
+            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Does not establish</h3>
+            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.does_not_establish.map((x) => <li>{x}</li>)}</ul>
+          </>
+        )}
+        {cp.alternative_propositions && cp.alternative_propositions.length > 0 && (
+          <>
+            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Alternative propositions &amp; corroboration</h3>
+            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.alternative_propositions.map((x) => <li>{x}</li>)}</ul>
+          </>
+        )}
+        {cp.quality_controls && cp.quality_controls.length > 0 && (
+          <>
+            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Quality controls</h3>
+            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.quality_controls.map((x) => <li>{x}</li>)}</ul>
+          </>
+        )}
+        {cp.stop_conditions && cp.stop_conditions.length > 0 && (
+          <>
+            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Case-specific limitations &amp; stop conditions</h3>
+            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.stop_conditions.map((x) => <li>{x}</li>)}</ul>
+          </>
+        )}
+        <p class="mt-4 text-xs text-slate-500">
+          Admissibility is not stated here — see the Evidentiary Standard Assessment (T0502) jurisdiction overlays.
+        </p>
+      </div>
+    )}
+
+    {technique.readiness_measures && technique.readiness_measures.length > 0 && (
+      <div class="mt-8 border-t border-slate-200 pt-6">
+        <h2 class="font-sans text-xl font-bold text-brand-950">Forensic Readiness Measures</h2>
+        <table class="mt-3 w-full border-collapse">
+          <thead>
+            <tr class="border-b-2 border-brand-950">
+              <th class="px-0 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">ID</th>
+              <th class="px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">Measure</th>
+              <th class="px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">Relationship</th>
+            </tr>
+          </thead>
+          <tbody>
+            {technique.readiness_measures.map((rm) => (
+              <tr class="border-b border-slate-200">
+                <td class="px-0 py-2 text-sm text-slate-700">{rm.id}</td>
+                <td class="px-3 py-2 text-sm text-slate-700">{readinessById[rm.id]?.name ?? "—"}</td>
+                <td class="px-3 py-2 text-sm text-slate-700">{rm.relationship}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    {technique.references && technique.references.length > 0 && (
+      <div class="mt-8 border-t border-slate-200 pt-6">
+        <h2 class="font-sans text-xl font-bold text-brand-950">References</h2>
+        <ol class="prose-measure mt-3 list-decimal space-y-1 pl-5 text-sm text-slate-700">
+          {technique.references.map((r) => (
+            <li>
+              {r.text}
+              {r.status === "verify" && (
+                <span class="text-xs text-slate-500"> (citation pending verification)</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    )}
+
+    <div class="mt-8 border-t border-slate-200 pt-6">
+      <h2 class="font-sans text-xl font-bold text-brand-950">Case Applications</h2>
+      <p class="mt-3 text-sm text-slate-600">No published case applications yet.</p>
+    </div>
+  </Section>
+</Base>

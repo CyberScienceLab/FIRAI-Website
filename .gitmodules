@@ -1,0 +1,4 @@
+[submodule "afirm-data"]
+	path = afirm-data
+	url = https://github.com/cybersciencelab/afirm-data.git
+	branch = main

@@ -1,0 +1,135 @@
+/* Self-hosted variable fonts — no external requests, no Google Fonts. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/source-serif-4';
+
+@import "tailwindcss";
+
+/*
+  CSL brand tokens — sampled from the Cyber Science Lab logo:
+  navy shield/wordmark (#244878, deep #0c243c) + crimson maple-leaf red (#c0241c).
+  Swap these hex values to re-theme the whole site.
+*/
+@theme {
+  /* Navy — primary. Anchored on the wordmark/shield blue (#244878) and the
+     deep shield background (#0c243c). */
+  --color-brand-50: #eef3fa;
+  --color-brand-100: #d9e4f2;
+  --color-brand-200: #b9cee7;
+  --color-brand-300: #8aabd6;
+  --color-brand-400: #5482bd;
+  --color-brand-500: #35619b;
+  --color-brand-600: #2b4f81;
+  --color-brand-700: #244878;  /* primary navy (logo) */
+  --color-brand-800: #1a3860;
+  --color-brand-900: #12294a;
+  --color-brand-950: #0c243c;  /* deep shield navy */
+
+  /* Red — accent. Anchored on the maple-leaf crimson (#c0241c). */
+  --color-accent-50: #fdefed;
+  --color-accent-100: #fbd9d5;
+  --color-accent-200: #f6b3ac;
+  --color-accent-300: #ee8981;
+  --color-accent-400: #e35c50;
+  --color-accent-500: #d33c2f;
+  --color-accent-600: #c0241c;  /* brand red (logo) */
+  --color-accent-700: #a11f16;
+  --color-accent-800: #841c15;
+  --color-accent-900: #6d1a15;
+  --color-accent-950: #3c0d09;
+
+  /* Type: heavy grotesque for headings/UI, transitional serif for reading.
+     This pairing is what gives the site its academic/editorial character. */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, Cambria,
+    'Times New Roman', serif;
+}
+
+/* Smooth anchor scrolling, but never for readers who ask for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Keep content clear of the sticky header (Header.astro: `sticky top-0`, h-16).
+   Two rules, because two different mechanisms scroll the page:
+
+   `:target` covers anchor navigation — clicking a PageToc link or landing on
+   a #fragment.
+
+   `scroll-padding-top` covers everything the browser scrolls into view on its
+   own, most importantly KEYBOARD FOCUS. Tabbing to a link below the fold uses
+   the scroll container's padding, not the target's margin, so without this a
+   focused link can come to rest underneath the header — WCAG 2.2 SC 2.4.11
+   Focus Not Obscured (Minimum). See PLAN.md's WCAG 2.2 item.
+
+   Keep the two values equal; they are compensating for the same chrome. */
+html {
+  scroll-padding-top: 6rem;
+}
+
+:target {
+  scroll-margin-top: 6rem;
+}
+
+/* Body copy is serif; headings opt back into sans below. */
+body {
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Nav, buttons, labels and form controls stay sans. */
+nav,
+button,
+input,
+select,
+textarea,
+.font-ui {
+  font-family: var(--font-sans);
+}
+
+/* Utility: constrain long-form prose line length */
+.prose-measure {
+  max-width: 68ch;
+}
+
+/*
+  Editorial helpers used across the site. See DESIGN.md.
+  `eyebrow`     — small-caps red kicker above a heading.
+  `link-arrow`  — nudges a trailing arrow icon on hover.
+  `prose-measure` — caps line length for long-form copy.
+*/
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent-600);
+}
+
+/* Arrow that nudges on hover — used on "read more" style links. */
+.link-arrow svg {
+  transition: transform 150ms ease;
+}
+.link-arrow:hover svg {
+  transform: translateX(2px);
+}

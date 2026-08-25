@@ -1,0 +1,43 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = "AFIRM — AI Forensic Investigation Reference Matrix" } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content={description} />
+  <title>{title} · AFIRM</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body class="bg-white text-slate-700">
+  <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+      <a class="font-sans text-lg font-bold tracking-tight text-brand-950 focus-visible:outline-accent-500" href="/">AFIRM</a>
+      <nav class="font-sans text-sm">
+        <a class="text-slate-700 hover:text-accent-600 focus-visible:outline-accent-500" href="https://github.com/cybersciencelab/afirm-data">Data (GitHub)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <slot />
+  </main>
+
+  <footer class="border-t-4 border-accent-600 bg-brand-950">
+    <div class="mx-auto max-w-7xl px-4 py-10 text-center font-sans text-sm text-slate-400 sm:px-6 lg:px-8">
+      AFIRM v0.1 — Request for Community Comment. Content licensed
+      <a class="text-accent-300 hover:text-white focus-visible:outline-accent-500" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>,
+      generated from
+      <a class="text-accent-300 hover:text-white focus-visible:outline-accent-500" href="https://github.com/cybersciencelab/afirm-data">afirm-data</a>.
+      Not legal advice; not an admissibility determination.
+    </div>
+  </footer>
+</body>
+</html>

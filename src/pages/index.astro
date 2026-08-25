@@ -1,0 +1,111 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import { loadAfirmData, matrixCell, phaseBandTechniques, hasDetailPage } from "../lib/afirm";
+
+const { phases, evidenceClasses } = loadAfirmData();
+
+const maturityClass: Record<string, string> = {
+  Established: "border-accent-600 text-accent-600",
+  Demonstrated: "border-brand-700 text-brand-700",
+  Proposed: "border-slate-500 text-slate-500",
+};
+---
+<Base title="Matrix" description="AFIRM — the AI Forensic Investigation Reference Matrix.">
+  <PageHeader
+    eyebrow="AI Forensic Investigation Reference Matrix"
+    title="AFIRM"
+    description="An openly licensed knowledge base for post-incident forensic investigation of AI systems. Rows are AFIRM's seven AI evidence classes, ordered by asserted volatility (EC01 most volatile → EC07 most stable). Columns are the five forensic phases."
+  />
+
+  <Section>
+    <p class="prose-measure text-[1.0625rem] leading-relaxed text-slate-800">
+      A technique renders in a cell only if it directly consumes or produces that evidence class
+      in that phase; cross-cutting techniques render as a phase band below the grid instead of
+      being duplicated into every row.
+    </p>
+
+    <div class="mt-8 overflow-x-auto">
+      <table class="w-full border-collapse">
+        <thead>
+          <tr>
+            <th class="border-b-2 border-brand-950 px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
+              Evidence class
+            </th>
+            {phases.map((p) => (
+              <th class="border-b-2 border-brand-950 px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
+                {p.id}<br /><span class="font-normal normal-case tracking-normal text-slate-600">{p.name}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {evidenceClasses.map((ec) => (
+            <tr class="border-b border-slate-200">
+              <td class="px-3 py-3 align-top">
+                <span class="font-sans font-bold text-brand-950">{ec.id}</span><br />
+                <span class="text-sm text-slate-600">{ec.name}</span>
+              </td>
+              {phases.map((p) => {
+                const cell = matrixCell(ec.id, p.id);
+                return (
+                  <td class="px-3 py-3 align-top">
+                    {cell.length === 0 ? (
+                      <span class="text-sm text-slate-400">—</span>
+                    ) : (
+                      <ul class="space-y-1.5">
+                        {cell.map((t) => (
+                          <li>
+                            {hasDetailPage(t) ? (
+                              <a class="link-arrow font-sans text-sm text-accent-600 hover:text-accent-700" href={`/techniques/${t.id}/`}>{t.id}</a>
+                            ) : (
+                              <span class="font-sans text-sm text-slate-700">{t.id}</span>
+                            )}
+                            <span class={`ml-1.5 border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[t.maturity.base]}`}>
+                              {t.maturity.base}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </Section>
+
+  <Section eyebrow="Phase bands" heading="Cross-cutting techniques">
+    <p class="prose-measure text-sm text-slate-600">
+      These techniques range over an entire phase rather than a single evidence class, and are
+      rendered here instead of duplicated into every cell above.
+    </p>
+    <dl class="mt-6 space-y-4">
+      {phases.map((p) => {
+        const band = phaseBandTechniques(p.id);
+        if (band.length === 0) return null;
+        return (
+          <div class="border-t border-slate-200 pt-3">
+            <dt class="font-sans text-sm font-bold text-brand-950">{p.id} — {p.name}</dt>
+            <dd class="mt-1 text-sm text-slate-700">
+              {band.map((t, i) => (
+                <>
+                  {i > 0 && <span class="text-slate-400">, </span>}
+                  {hasDetailPage(t) ? (
+                    <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${t.id}/`}>{t.id} {t.name}</a>
+                  ) : (
+                    <span>{t.id} {t.name}</span>
+                  )}
+                </>
+              ))}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  </Section>
+</Base>
