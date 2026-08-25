@@ -27,7 +27,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # cloudflare/pages-action shells out to wrangler, which delegates
+          # to this project's local wrangler@4.x (package.json) — wrangler v4
+          # requires Node >=22, so this must stay >=22 even though the rest
+          # of the site's tooling is fine on 20.
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
