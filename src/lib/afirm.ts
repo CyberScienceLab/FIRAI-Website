@@ -161,6 +161,14 @@ export function getEvidenceClass(id: string): EvidenceClass | undefined {
   return loadAfirmData().evidenceClasses.find((ec) => ec.id === id);
 }
 
+// A technique is a "flagship" page once it carries real narrative content
+// (description), not just bare metadata — used purely to style these pages
+// with more emphasis, not to gate whether they get built (every technique
+// gets a page).
+export function isFlagship(t: Technique): boolean {
+  return !!t.description && t.description.trim().length > 0;
+}
+
 // Matrix cell membership (Principle 4): a technique renders in every
 // (evidence class x phase) cell it directly consumes/produces. Cross-cutting
 // techniques carry a phase ID (e.g. "P04") instead of EC IDs in
