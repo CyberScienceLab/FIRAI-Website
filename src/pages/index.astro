@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import PageHeader from "../components/PageHeader.astro";
 import Section from "../components/Section.astro";
-import { loadAfirmData, matrixCell, phaseBandTechniques } from "../lib/afirm";
+import { loadAfirmData, matrixCell, phaseBandTechniques, isFlagship } from "../lib/afirm";
 
 const { phases, evidenceClasses } = loadAfirmData();
 
@@ -57,7 +57,10 @@ const maturityClass: Record<string, string> = {
                       <ul class="space-y-1.5">
                         {cell.map((t) => (
                           <li>
-                            <a class="link-arrow font-sans text-sm text-accent-600 hover:text-accent-700" href={`/techniques/${t.id}/`}>{t.id}</a>
+                            <a
+                              class={`link-arrow font-sans text-sm text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
+                              href={`/techniques/${t.id}/`}
+                            >{t.id}</a>
                             <span class={`ml-1.5 border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[t.maturity.base]}`}>
                               {t.maturity.base}
                             </span>
@@ -91,7 +94,10 @@ const maturityClass: Record<string, string> = {
               {band.map((t, i) => (
                 <>
                   {i > 0 && <span class="text-slate-400">, </span>}
-                  <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${t.id}/`}>{t.id} {t.name}</a>
+                  <a
+                    class={`text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
+                    href={`/techniques/${t.id}/`}
+                  >{t.id} {t.name}</a>
                 </>
               ))}
             </dd>
