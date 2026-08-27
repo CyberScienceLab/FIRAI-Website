@@ -27,6 +27,20 @@ const maturityClass: Record<string, string> = {
   Proposed: "border-slate-500 text-slate-500",
 };
 
+// A blank line in notes/description starts a new block; a block with more
+// than one line renders as a bullet list instead of a run-on comma sentence.
+// Lets dense, genuinely-enumerable content (prerequisites, checklist items)
+// read as a list without needing a full markdown pipeline.
+function toBlocks(text?: string | null): string[][] {
+  if (!text) return [];
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => block.split("\n").map((l) => l.trim()).filter(Boolean))
+    .filter((lines) => lines.length > 0);
+}
+const noteBlocks = toBlocks(technique.notes);
+const descriptionBlocks = toBlocks(technique.description);
+
 const breadcrumbs = [
   { label: "Matrix", href: "/" },
   ...(parent ? [{ label: parent.id, href: `/techniques/${parent.id}/` }] : []),
@@ -60,17 +74,33 @@ const breadcrumbs = [
       </div>
     )}
 
-    {technique.description && (
+    {descriptionBlocks.length > 0 && (
       <div class="mt-8 border-t border-slate-200 pt-6">
         <h2 class="font-sans text-xl font-bold text-brand-950">Description</h2>
-        <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{technique.description}</p>
+        {descriptionBlocks.map((block) =>
+          block.length > 1 ? (
+            <ul class="prose-measure mt-3 list-disc space-y-1 pl-5 text-[1.0625rem] leading-relaxed text-slate-800">
+              {block.map((line) => <li>{line}</li>)}
+            </ul>
+          ) : (
+            <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{block[0]}</p>
+          )
+        )}
       </div>
     )}
 
-    {technique.notes && (
+    {noteBlocks.length > 0 && (
       <div class="mt-8 border-t border-slate-200 pt-6">
         <h2 class="font-sans text-xl font-bold text-brand-950">Notes</h2>
-        <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{technique.notes}</p>
+        {noteBlocks.map((block) =>
+          block.length > 1 ? (
+            <ul class="prose-measure mt-3 list-disc space-y-1 pl-5 text-[1.0625rem] leading-relaxed text-slate-800">
+              {block.map((line) => <li>{line}</li>)}
+            </ul>
+          ) : (
+            <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{block[0]}</p>
+          )
+        )}
       </div>
     )}
 
