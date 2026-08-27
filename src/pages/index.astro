@@ -35,7 +35,7 @@ const phasesWithOnlyBandContent = new Set(
   />
 
   <Section>
-    <p class="prose-measure text-[1.0625rem] leading-relaxed text-slate-800">
+    <p class="text-[1.0625rem] leading-relaxed text-slate-800">
       A technique renders in a cell only if it directly consumes or produces that evidence class
       in that phase; cross-cutting techniques render as a phase band below the grid instead of
       being duplicated into every row.
@@ -113,7 +113,7 @@ const phasesWithOnlyBandContent = new Set(
   </Section>
 
   <Section eyebrow="Phase bands" heading="Cross-cutting techniques">
-    <p class="prose-measure text-sm text-slate-600">
+    <p class="text-sm text-slate-600">
       These techniques range over an entire phase rather than a single evidence class, and are
       rendered here instead of duplicated into every cell above.
     </p>
@@ -142,11 +142,8 @@ const phasesWithOnlyBandContent = new Set(
   </Section>
 
   <Section eyebrow="Known limitations" heading="Gaps">
-    <p class="prose-measure text-sm text-slate-600">
+    <p class="text-sm text-slate-600">
       Places where the framework knows a validated technique should exist but doesn't have one yet.
-      A GAP record is architectural honesty, not an oversight: each states the research question and
-      the criterion that would close it, so a real unsolved problem stays visibly distinct from a cell
-      nobody has gotten to.
     </p>
     <dl class="mt-6 space-y-4">
       {gaps.map((g) => (
@@ -166,7 +163,7 @@ const phasesWithOnlyBandContent = new Set(
     <div class="space-y-8">
       <div>
         <h3 class="font-sans text-lg font-bold text-brand-950">Validation is separated from admissibility</h3>
-        <p class="prose-measure mt-2 text-sm leading-relaxed text-slate-700">
+        <p class="mt-2 text-sm leading-relaxed text-slate-700">
           FIRAI records research support, independent replication, forensic method validation, tool
           implementation verification, and operational adoption separately. These attributes inform —
           but do not determine — legal admissibility, which is assessed under the law and facts of the
@@ -178,7 +175,7 @@ const phasesWithOnlyBandContent = new Set(
       </div>
       <div>
         <h3 class="font-sans text-lg font-bold text-brand-950">The five phases are iterative, not a waterfall</h3>
-        <p class="prose-measure mt-2 text-sm leading-relaxed text-slate-700">
+        <p class="mt-2 text-sm leading-relaxed text-slate-700">
           Identification, Collection, Examination, Analysis, and Reporting are organizing views and
           technique homes, not mandatory serial gates. Identification, preservation, custody, analysis,
           and reporting decisions recur throughout an investigation; urgent authorized collection may
@@ -189,7 +186,7 @@ const phasesWithOnlyBandContent = new Set(
       </div>
       <div>
         <h3 class="font-sans text-lg font-bold text-brand-950">Lawful, proportionate, and safe by default</h3>
-        <p class="prose-measure mt-2 text-sm leading-relaxed text-slate-700">
+        <p class="mt-2 text-sm leading-relaxed text-slate-700">
           Techniques operate only under engagement authority and a legal basis, with purpose limitation,
           data minimization, and counsel review where legal conclusions or compulsory process are
           involved — volatility does not create legal authority. Separately, AI artifacts are treated as
