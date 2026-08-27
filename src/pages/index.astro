@@ -4,13 +4,28 @@ import PageHeader from "../components/PageHeader.astro";
 import Section from "../components/Section.astro";
 import { loadAfirmData, matrixCell, phaseBandTechniques, isFlagship } from "../lib/afirm";
 
-const { phases, evidenceClasses } = loadAfirmData();
+const { phases, evidenceClasses, gaps } = loadAfirmData();
 
 const maturityClass: Record<string, string> = {
   Established: "border-accent-600 text-accent-600",
   Demonstrated: "border-brand-700 text-brand-700",
   Proposed: "border-slate-500 text-slate-500",
 };
+
+const maturityLegend: { label: string; description: string }[] = [
+  { label: "Established", description: "Widely adopted with a long, verified track record — mechanics are well-tested even where forensic-specific validation is newer." },
+  { label: "Demonstrated", description: "Shown to work in practice or in adjacent research domains, but not yet independently validated for forensic use." },
+  { label: "Proposed", description: "Research-stage; no independent validation yet. Ambiguous cases default here (the safer-grade rule)." },
+];
+
+// A phase whose column is empty in every evidence-class row (all of its
+// techniques are cross-cutting, e.g. Reporting) gets a pointer to the phase
+// band below instead of a bare dash, so it doesn't read as a gap.
+const phasesWithOnlyBandContent = new Set(
+  phases
+    .filter((p) => evidenceClasses.every((ec) => matrixCell(ec.id, p.id).length === 0))
+    .map((p) => p.id)
+);
 ---
 <Base title="Matrix" description="FIRAI — the Forensic Investigation Reference for AI.">
   <PageHeader
@@ -25,6 +40,19 @@ const maturityClass: Record<string, string> = {
       in that phase; cross-cutting techniques render as a phase band below the grid instead of
       being duplicated into every row.
     </p>
+
+    <dl class="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+      {maturityLegend.map((m) => (
+        <div class="max-w-[22rem]">
+          <dt>
+            <span class={`inline-block border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[m.label]}`}>
+              {m.label}
+            </span>
+          </dt>
+          <dd class="mt-1 text-sm text-slate-600">{m.description}</dd>
+        </div>
+      ))}
+    </dl>
 
     <div class="mt-8 overflow-x-auto">
       <table class="w-full border-collapse">
@@ -52,7 +80,13 @@ const maturityClass: Record<string, string> = {
                 return (
                   <td class="px-3 py-3 align-top">
                     {cell.length === 0 ? (
-                      <span class="text-sm text-slate-400">—</span>
+                      phasesWithOnlyBandContent.has(p.id) ? (
+                        <a class="text-sm text-slate-400 hover:text-accent-600" href={`#phase-band-${p.id}`}>
+                          — see phase band below
+                        </a>
+                      ) : (
+                        <span class="text-sm text-slate-400">—</span>
+                      )
                     ) : (
                       <ul class="space-y-1.5">
                         {cell.map((t) => (
@@ -88,7 +122,7 @@ const maturityClass: Record<string, string> = {
         const band = phaseBandTechniques(p.id);
         if (band.length === 0) return null;
         return (
-          <div class="border-t border-slate-200 pt-3">
+          <div id={`phase-band-${p.id}`} class="border-t border-slate-200 pt-3">
             <dt class="font-sans text-sm font-bold text-brand-950">{p.id} — {p.name}</dt>
             <dd class="mt-1 text-sm text-slate-700">
               {band.map((t, i) => (
@@ -105,5 +139,65 @@ const maturityClass: Record<string, string> = {
         );
       })}
     </dl>
+  </Section>
+
+  <Section eyebrow="Known limitations" heading="Gaps">
+    <p class="prose-measure text-sm text-slate-600">
+      Places where the framework knows a validated technique should exist but doesn't have one yet.
+      A GAP record is architectural honesty, not an oversight: each states the research question and
+      the criterion that would close it, so a real unsolved problem stays visibly distinct from a cell
+      nobody has gotten to.
+    </p>
+    <dl class="mt-6 space-y-4">
+      {gaps.map((g) => (
+        <div class="border-t border-slate-200 pt-3">
+          <dt class="font-sans text-sm font-bold text-brand-950">{g.id} — {g.name}</dt>
+          <dd class="mt-1 text-sm text-slate-700">
+            <span class="font-sans text-xs uppercase tracking-wide text-slate-500">{g.home}</span>
+            <br />
+            {g.closure_criterion}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </Section>
+
+  <Section eyebrow="Design principles" heading="How FIRAI records claims">
+    <div class="space-y-8">
+      <div>
+        <h3 class="font-sans text-lg font-bold text-brand-950">Validation is separated from admissibility</h3>
+        <p class="prose-measure mt-2 text-sm leading-relaxed text-slate-700">
+          FIRAI records research support, independent replication, forensic method validation, tool
+          implementation verification, and operational adoption separately. These attributes inform —
+          but do not determine — legal admissibility, which is assessed under the law and facts of the
+          target forum. No maturity badge on this site predicts admissibility in a particular case or
+          jurisdiction. Admissibility tests (e.g. US Daubert/FRE 702, Frye; Canadian Mohan/White Burgess)
+          live as versioned jurisdiction overlays on the Evidentiary Standard Assessment technique, not
+          baked into the taxonomy itself.
+        </p>
+      </div>
+      <div>
+        <h3 class="font-sans text-lg font-bold text-brand-950">The five phases are iterative, not a waterfall</h3>
+        <p class="prose-measure mt-2 text-sm leading-relaxed text-slate-700">
+          Identification, Collection, Examination, Analysis, and Reporting are organizing views and
+          technique homes, not mandatory serial gates. Identification, preservation, custody, analysis,
+          and reporting decisions recur throughout an investigation; urgent authorized collection may
+          precede completion of the evidence inventory; findings may return the investigation to earlier
+          phases. A technique's ID names a home phase for organization only — it does not imply the work
+          happens once, in order.
+        </p>
+      </div>
+      <div>
+        <h3 class="font-sans text-lg font-bold text-brand-950">Lawful, proportionate, and safe by default</h3>
+        <p class="prose-measure mt-2 text-sm leading-relaxed text-slate-700">
+          Techniques operate only under engagement authority and a legal basis, with purpose limitation,
+          data minimization, and counsel review where legal conclusions or compulsory process are
+          involved — volatility does not create legal authority. Separately, AI artifacts are treated as
+          potentially hostile to the examiner's own tools: serialized objects, checkpoints, RAG content,
+          and prompts are untrusted and may carry code execution or prompt-injection payloads, so
+          analysis happens on isolated copies with recorded tool versions and no live external calls.
+        </p>
+      </div>
+    </div>
   </Section>
 </Base>
