@@ -1,11 +1,11 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import PageHeader from "../../../components/PageHeader.astro";
-import { loadAfirmData, getSubTechniques, hasDetailPage, getPhase, getEvidenceClass } from "../../../lib/afirm";
+import { loadAfirmData, getSubTechniques, getPhase, getEvidenceClass } from "../../../lib/afirm";
 
 export function getStaticPaths() {
   const { techniques } = loadAfirmData();
-  return techniques.filter(hasDetailPage).map((t) => ({ params: { id: t.id } }));
+  return techniques.map((t) => ({ params: { id: t.id } }));
 }
 
 const { id } = Astro.params;
@@ -29,7 +29,7 @@ const maturityClass: Record<string, string> = {
 
 const breadcrumbs = [
   { label: "Matrix", href: "/" },
-  ...(parent ? [{ label: parent.id, href: hasDetailPage(parent) ? `/techniques/${parent.id}/` : undefined }] : []),
+  ...(parent ? [{ label: parent.id, href: `/techniques/${parent.id}/` }] : []),
   { label: technique.id },
 ];
 ---
@@ -53,11 +53,7 @@ const breadcrumbs = [
         <ul class="mt-3 space-y-1.5">
           {subTechniques.map((s) => (
             <li>
-              {hasDetailPage(s) ? (
-                <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${s.id}/`}>{s.id} — {s.name}</a>
-              ) : (
-                <span class="text-slate-700">{s.id} — {s.name}</span>
-              )}
+              <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${s.id}/`}>{s.id} — {s.name}</a>
             </li>
           ))}
         </ul>
@@ -176,7 +172,9 @@ const breadcrumbs = [
         </div>
         <div class="border-t border-slate-200 pt-3">
           <dt class="font-sans font-bold text-brand-950">Evidence classes</dt>
-          <dd class="text-slate-700">{evidenceClassNames.join(", ")}</dd>
+          <dd class="mt-1 space-y-1 text-slate-700">
+            {evidenceClassNames.map((name) => <div>{name}</div>)}
+          </dd>
         </div>
         <div class="border-t border-slate-200 pt-3">
           <dt class="font-sans font-bold text-brand-950">Access capability</dt>
@@ -196,7 +194,7 @@ const breadcrumbs = [
         </div>
         <div class="border-t border-slate-200 pt-3">
           <dt class="font-sans font-bold text-brand-950">Status</dt>
-          <dd class="text-slate-700">{technique.status}</dd>
+          <dd class="text-slate-700 capitalize">{technique.status}</dd>
         </div>
         {technique.readiness_measures && technique.readiness_measures.length > 0 && (
           <div class="border-t border-slate-200 pt-3">

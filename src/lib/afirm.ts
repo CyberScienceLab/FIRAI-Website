@@ -161,13 +161,6 @@ export function getEvidenceClass(id: string): EvidenceClass | undefined {
   return loadAfirmData().evidenceClasses.find((ec) => ec.id === id);
 }
 
-// A technique only gets a rendered detail page once it has real flagship
-// content (description); bare metadata-only entries stay unlinked in the
-// matrix rather than pointing at an empty page.
-export function hasDetailPage(t: Technique): boolean {
-  return !!t.description && t.description.trim().length > 0;
-}
-
 // Matrix cell membership (Principle 4): a technique renders in every
 // (evidence class x phase) cell it directly consumes/produces. Cross-cutting
 // techniques carry a phase ID (e.g. "P04") instead of EC IDs in
