@@ -1,10 +1,10 @@
-// Reads the afirm-data git submodule (mounted at repo root as ./afirm-data)
+// Reads the firai-data git submodule (mounted at repo root as ./firai-data)
 // directly, the same way atlas-website reads atlas-data from
 // public/atlas-data — except we read it at *build* time (Node, in Astro's
 // static-generation step) rather than shipping raw YAML to the browser.
 //
-// This intentionally re-implements afirm-data's tools/compile.py merge logic
-// in JS so afirm-site's build has no Python dependency. afirm-data's own CI
+// This intentionally re-implements firai-data's tools/compile.py merge logic
+// in JS so firai-site's build has no Python dependency. firai-data's own CI
 // (pytest) is the source of truth for data *correctness*; this file assumes
 // it already passed and only does structural assembly + light sanity checks.
 import fs from "node:fs";
@@ -12,7 +12,7 @@ import path from "node:path";
 import glob from "fast-glob";
 import yaml from "js-yaml";
 
-const DATA_ROOT = path.resolve(process.cwd(), "afirm-data", "src");
+const DATA_ROOT = path.resolve(process.cwd(), "firai-data", "src");
 
 function loadYaml<T>(relPath: string): T {
   const full = path.join(DATA_ROOT, relPath);
@@ -113,7 +113,7 @@ export function loadAfirmData(): AfirmData {
 
   if (!fs.existsSync(DATA_ROOT)) {
     throw new Error(
-      `afirm-data submodule not found at ${DATA_ROOT}. Run:\n` +
+      `firai-data submodule not found at ${DATA_ROOT}. Run:\n` +
         `  git submodule update --init --recursive`
     );
   }

@@ -3,11 +3,11 @@ name: deploy
 on:
   push:
     branches: [main]
-  # Let afirm-data trigger a rebuild when its main branch moves, so the site
+  # Let firai-data trigger a rebuild when its main branch moves, so the site
   # never drifts stale behind the submodule (ATLAS-website does the
   # equivalent via a repository_dispatch from atlas-data's CI).
   repository_dispatch:
-    types: [afirm-data-updated]
+    types: [firai-data-updated]
   workflow_dispatch: {}
 
 permissions:
@@ -23,15 +23,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout afirm-site (with afirm-data submodule)
+      - name: Checkout firai-site (with firai-data submodule)
         uses: actions/checkout@v4
         with:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Pull latest afirm-data main (submodule may be pinned to an older commit)
+      - name: Pull latest firai-data main (submodule may be pinned to an older commit)
         run: |
-          git submodule update --remote --merge afirm-data || true
+          git submodule update --remote --merge firai-data || true
 
       - uses: actions/setup-node@v4
         with:
@@ -45,7 +45,7 @@ jobs:
         run: npm run build
 
       - name: Write CNAME
-        run: echo "afirm.cybersciencelab.com" > ./dist/CNAME
+        run: echo "firai.cybersciencelab.com" > ./dist/CNAME
 
       - uses: actions/configure-pages@v5
 

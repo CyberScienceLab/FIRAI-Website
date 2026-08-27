@@ -20,7 +20,7 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (with afirm-data submodule)
+      - name: Checkout (with firai-data submodule)
         uses: actions/checkout@v4
         with:
           submodules: recursive
