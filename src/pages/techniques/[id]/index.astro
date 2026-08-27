@@ -129,7 +129,7 @@ const breadcrumbs = [
               <tr class="border-b border-slate-200">
                 <td class="px-0 py-2 text-sm text-slate-700">{rm.id}</td>
                 <td class="px-3 py-2 text-sm text-slate-700">{readinessById[rm.id]?.name ?? "—"}</td>
-                <td class="px-3 py-2 text-sm text-slate-700">{rm.relationship}</td>
+                <td class="px-3 py-2 text-sm text-slate-700 capitalize">{rm.relationship}</td>
               </tr>
             ))}
           </tbody>
@@ -203,7 +203,7 @@ const breadcrumbs = [
               {technique.readiness_measures.map((rm, i) => (
                 <>
                   {i > 0 && ", "}
-                  {rm.id} ({rm.relationship})
+                  {rm.id} (<span class="capitalize">{rm.relationship}</span>)
                 </>
               ))}
             </dd>
