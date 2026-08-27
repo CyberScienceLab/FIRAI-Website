@@ -1,7 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
 import PageHeader from "../components/PageHeader.astro";
-import Section from "../components/Section.astro";
 import { loadAfirmData, matrixCell, phaseBandTechniques, isFlagship } from "../lib/afirm";
 
 const { phases, evidenceClasses, gaps } = loadAfirmData();
@@ -26,6 +25,13 @@ const phasesWithOnlyBandContent = new Set(
     .filter((p) => evidenceClasses.every((ec) => matrixCell(ec.id, p.id).length === 0))
     .map((p) => p.id)
 );
+
+const toc = [
+  { id: "matrix", label: "Matrix" },
+  { id: "cross-cutting", label: "Phase Band Techniques" },
+  { id: "gaps", label: "Gaps" },
+  { id: "design-principles", label: "Design Principles" },
+];
 ---
 <Base title="Matrix" description="FIRAI — the Forensic Investigation Reference for AI.">
   <PageHeader
@@ -34,167 +40,189 @@ const phasesWithOnlyBandContent = new Set(
     description="An openly licensed knowledge base for post-incident forensic investigation of AI systems. Rows are FIRAI's seven AI evidence classes, ordered by asserted volatility (EC01 most volatile → EC07 most stable). Columns are the five forensic phases."
   />
 
-  <Section>
-    <p class="text-[1.0625rem] leading-relaxed text-slate-800">
-      A technique renders in a cell only if it directly consumes or produces that evidence class
-      in that phase; cross-cutting techniques render as a phase band below the grid instead of
-      being duplicated into every row.
-    </p>
+  <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:px-8">
+    <nav aria-label="On this page" class="mb-10 lg:sticky lg:top-24 lg:mb-0">
+      <p class="eyebrow">On this page</p>
+      <ul class="mt-3 space-y-2 font-sans text-xs font-bold uppercase tracking-wide">
+        {toc.map((item) => (
+          <li><a class="text-slate-600 hover:text-accent-600" href={`#${item.id}`}>{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
 
-    <dl class="mt-6 flex flex-wrap gap-x-8 gap-y-3">
-      {maturityLegend.map((m) => (
-        <div class="max-w-[22rem]">
-          <dt>
-            <span class={`inline-block border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[m.label]}`}>
-              {m.label}
-            </span>
-          </dt>
-          <dd class="mt-1 text-sm text-slate-600">{m.description}</dd>
-        </div>
-      ))}
-    </dl>
+    <div class="min-w-0">
+      <div id="matrix" class="border-t-2 border-brand-950 pt-4">
+        <p class="eyebrow">EC &times; phase grid</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Matrix</h2>
 
-    <div class="mt-8 overflow-x-auto">
-      <table class="w-full border-collapse">
-        <thead>
-          <tr>
-            <th class="border-b-2 border-brand-950 px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
-              Evidence class
-            </th>
-            {phases.map((p) => (
-              <th class="border-b-2 border-brand-950 px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
-                {p.id}<br /><span class="font-normal normal-case tracking-normal text-slate-600">{p.name}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {evidenceClasses.map((ec) => (
-            <tr class="border-b border-slate-200">
-              <td class="px-3 py-3 align-top">
-                <span class="font-sans font-bold text-brand-950">{ec.id}</span><br />
-                <span class="text-sm text-slate-600">{ec.name}</span>
-              </td>
-              {phases.map((p) => {
-                const cell = matrixCell(ec.id, p.id);
-                return (
-                  <td class="px-3 py-3 align-top">
-                    {cell.length === 0 ? (
-                      phasesWithOnlyBandContent.has(p.id) ? (
-                        <a class="text-sm text-slate-400 hover:text-accent-600" href={`#phase-band-${p.id}`}>
-                          — see phase band below
-                        </a>
-                      ) : (
-                        <span class="text-sm text-slate-400">—</span>
-                      )
-                    ) : (
-                      <ul class="space-y-1.5">
-                        {cell.map((t) => (
-                          <li>
-                            <a
-                              class={`link-arrow font-sans text-sm text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
-                              href={`/techniques/${t.id}/`}
-                            >{t.id}</a>
-                            <span class={`ml-1.5 border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[t.maturity.base]}`}>
-                              {t.maturity.base}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
+        <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-800">
+          A technique renders in a cell only if it directly consumes or produces that evidence class
+          in that phase; cross-cutting techniques render as a phase band below the grid instead of
+          being duplicated into every row.
+        </p>
+
+        <dl class="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+          {maturityLegend.map((m) => (
+            <div class="max-w-[22rem]">
+              <dt>
+                <span class={`inline-block border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[m.label]}`}>
+                  {m.label}
+                </span>
+              </dt>
+              <dd class="mt-1 text-sm text-slate-600">{m.description}</dd>
+            </div>
           ))}
-        </tbody>
-      </table>
-    </div>
-  </Section>
+        </dl>
 
-  <Section eyebrow="Phase bands" heading="Cross-cutting techniques">
-    <p class="text-sm text-slate-600">
-      These techniques range over an entire phase rather than a single evidence class, and are
-      rendered here instead of duplicated into every cell above.
-    </p>
-    <dl class="mt-6 space-y-4">
-      {phases.map((p) => {
-        const band = phaseBandTechniques(p.id);
-        if (band.length === 0) return null;
-        return (
-          <div id={`phase-band-${p.id}`} class="border-t border-slate-200 pt-3">
-            <dt class="font-sans text-sm font-bold text-brand-950">{p.id} — {p.name}</dt>
-            <dd class="mt-1 text-sm text-slate-700">
-              {band.map((t, i) => (
-                <>
-                  {i > 0 && <span class="text-slate-400">, </span>}
-                  <a
-                    class={`text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
-                    href={`/techniques/${t.id}/`}
-                  >{t.id} {t.name}</a>
-                </>
+        <div class="mt-8 overflow-x-auto">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr>
+                <th class="border-b-2 border-brand-950 px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
+                  Evidence class
+                </th>
+                {phases.map((p) => (
+                  <th class="border-b-2 border-brand-950 px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
+                    {p.id}<br /><span class="font-normal normal-case tracking-normal text-slate-600">{p.name}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {evidenceClasses.map((ec) => (
+                <tr class="border-b border-slate-200">
+                  <td class="px-3 py-3 align-top">
+                    <span class="font-sans font-bold text-brand-950">{ec.id}</span><br />
+                    <span class="text-sm text-slate-600">{ec.name}</span>
+                  </td>
+                  {phases.map((p) => {
+                    const cell = matrixCell(ec.id, p.id);
+                    return (
+                      <td class="px-3 py-3 align-top">
+                        {cell.length === 0 ? (
+                          phasesWithOnlyBandContent.has(p.id) ? (
+                            <a class="text-sm text-slate-400 hover:text-accent-600" href={`#phase-band-${p.id}`}>
+                              — see phase band below
+                            </a>
+                          ) : (
+                            <span class="text-sm text-slate-400">—</span>
+                          )
+                        ) : (
+                          <ul class="space-y-1.5">
+                            {cell.map((t) => (
+                              <li>
+                                <a
+                                  class={`link-arrow font-sans text-sm text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
+                                  href={`/techniques/${t.id}/`}
+                                >{t.id}</a>
+                                <span class={`ml-1.5 border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[t.maturity.base]}`}>
+                                  {t.maturity.base}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
               ))}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
-  </Section>
-
-  <Section eyebrow="Known limitations" heading="Gaps">
-    <p class="text-sm text-slate-600">
-      Places where the framework knows a validated technique should exist but doesn't have one yet.
-    </p>
-    <dl class="mt-6 space-y-4">
-      {gaps.map((g) => (
-        <div class="border-t border-slate-200 pt-3">
-          <dt class="font-sans text-sm font-bold text-brand-950">{g.id} — {g.name}</dt>
-          <dd class="mt-1 text-sm text-slate-700">
-            <span class="font-sans text-xs uppercase tracking-wide text-slate-500">{g.home}</span>
-            <br />
-            {g.closure_criterion}
-          </dd>
+            </tbody>
+          </table>
         </div>
-      ))}
-    </dl>
-  </Section>
+      </div>
 
-  <Section eyebrow="Design principles" heading="How FIRAI records claims">
-    <div class="space-y-8">
-      <div>
-        <h3 class="font-sans text-lg font-bold text-brand-950">Validation is separated from admissibility</h3>
-        <p class="mt-2 text-sm leading-relaxed text-slate-700">
-          FIRAI records research support, independent replication, forensic method validation, tool
-          implementation verification, and operational adoption separately. These attributes inform —
-          but do not determine — legal admissibility, which is assessed under the law and facts of the
-          target forum. No maturity badge on this site predicts admissibility in a particular case or
-          jurisdiction. Admissibility tests (e.g. US Daubert/FRE 702, Frye; Canadian Mohan/White Burgess)
-          live as versioned jurisdiction overlays on the Evidentiary Standard Assessment technique, not
-          baked into the taxonomy itself.
+      <div id="cross-cutting" class="mt-14 border-t-2 border-brand-950 pt-4 sm:mt-18">
+        <p class="eyebrow">Phase bands</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Phase Band Techniques</h2>
+        <p class="mt-6 text-sm text-slate-600">
+          These techniques range over an entire phase rather than a single evidence class, and are
+          rendered here instead of duplicated into every cell above.
         </p>
+        <dl class="mt-6 space-y-4">
+          {phases.map((p) => {
+            const band = phaseBandTechniques(p.id);
+            if (band.length === 0) return null;
+            return (
+              <div id={`phase-band-${p.id}`} class="border-t border-slate-200 pt-3">
+                <dt class="font-sans text-sm font-bold text-brand-950">{p.id} — {p.name}</dt>
+                <dd class="mt-1 text-sm text-slate-700">
+                  {band.map((t, i) => (
+                    <>
+                      {i > 0 && <span class="text-slate-400">, </span>}
+                      <a
+                        class={`text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
+                        href={`/techniques/${t.id}/`}
+                      >{t.id} {t.name}</a>
+                    </>
+                  ))}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
       </div>
-      <div>
-        <h3 class="font-sans text-lg font-bold text-brand-950">The five phases are iterative, not a waterfall</h3>
-        <p class="mt-2 text-sm leading-relaxed text-slate-700">
-          Identification, Collection, Examination, Analysis, and Reporting are organizing views and
-          technique homes, not mandatory serial gates. Identification, preservation, custody, analysis,
-          and reporting decisions recur throughout an investigation; urgent authorized collection may
-          precede completion of the evidence inventory; findings may return the investigation to earlier
-          phases. A technique's ID names a home phase for organization only — it does not imply the work
-          happens once, in order.
+
+      <div id="gaps" class="mt-14 border-t-2 border-brand-950 pt-4 sm:mt-18">
+        <p class="eyebrow">Known limitations</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Gaps</h2>
+        <p class="mt-6 text-sm text-slate-600">
+          Places where the framework knows a validated technique should exist but doesn't have one yet.
         </p>
+        <dl class="mt-6 space-y-4">
+          {gaps.map((g) => (
+            <div class="border-t border-slate-200 pt-3">
+              <dt class="font-sans text-sm font-bold text-brand-950">{g.id} — {g.name}</dt>
+              <dd class="mt-1 text-sm text-slate-700">
+                <span class="font-sans text-xs uppercase tracking-wide text-slate-500">{g.home}</span>
+                <br />
+                {g.closure_criterion}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      <div>
-        <h3 class="font-sans text-lg font-bold text-brand-950">Lawful, proportionate, and safe by default</h3>
-        <p class="mt-2 text-sm leading-relaxed text-slate-700">
-          Techniques operate only under engagement authority and a legal basis, with purpose limitation,
-          data minimization, and counsel review where legal conclusions or compulsory process are
-          involved — volatility does not create legal authority. Separately, AI artifacts are treated as
-          potentially hostile to the examiner's own tools: serialized objects, checkpoints, RAG content,
-          and prompts are untrusted and may carry code execution or prompt-injection payloads, so
-          analysis happens on isolated copies with recorded tool versions and no live external calls.
-        </p>
+
+      <div id="design-principles" class="mt-14 border-t-2 border-brand-950 pt-4 sm:mt-18">
+        <p class="eyebrow">How FIRAI works</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Design Principles</h2>
+        <div class="mt-6 space-y-8">
+          <div>
+            <h3 class="font-sans text-lg font-bold text-brand-950">Validation is separated from admissibility</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700">
+              FIRAI records research support, independent replication, forensic method validation, tool
+              implementation verification, and operational adoption separately. These attributes inform —
+              but do not determine — legal admissibility, which is assessed under the law and facts of the
+              target forum. No maturity badge on this site predicts admissibility in a particular case or
+              jurisdiction. Admissibility tests (e.g. US Daubert/FRE 702, Frye; Canadian Mohan/White Burgess)
+              live as versioned jurisdiction overlays on the Evidentiary Standard Assessment technique, not
+              baked into the taxonomy itself.
+            </p>
+          </div>
+          <div>
+            <h3 class="font-sans text-lg font-bold text-brand-950">The five phases are iterative, not a waterfall</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700">
+              Identification, Collection, Examination, Analysis, and Reporting are organizing views and
+              technique homes, not mandatory serial gates. Identification, preservation, custody, analysis,
+              and reporting decisions recur throughout an investigation; urgent authorized collection may
+              precede completion of the evidence inventory; findings may return the investigation to earlier
+              phases. A technique's ID names a home phase for organization only — it does not imply the work
+              happens once, in order.
+            </p>
+          </div>
+          <div>
+            <h3 class="font-sans text-lg font-bold text-brand-950">Lawful, proportionate, and safe by default</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700">
+              Techniques operate only under engagement authority and a legal basis, with purpose limitation,
+              data minimization, and counsel review where legal conclusions or compulsory process are
+              involved — volatility does not create legal authority. Separately, AI artifacts are treated as
+              potentially hostile to the examiner's own tools: serialized objects, checkpoints, RAG content,
+              and prompts are untrusted and may carry code execution or prompt-injection payloads, so
+              analysis happens on isolated copies with recorded tool versions and no live external calls.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
-  </Section>
+  </div>
 </Base>
