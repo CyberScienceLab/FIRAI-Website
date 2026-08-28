@@ -111,11 +111,18 @@ const toc = [
                           <ul class="space-y-1.5">
                             {cell.map((t) => (
                               <li>
-                                <a
-                                  class={`link-arrow font-sans text-sm text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
-                                  href={`/techniques/${t.id}/`}
-                                  title={t.name}
-                                >{t.id}</a>
+                                <span class="group relative inline-block">
+                                  <a
+                                    class={`link-arrow font-sans text-sm text-accent-600 hover:text-accent-700 ${isFlagship(t) ? "font-bold" : ""}`}
+                                    href={`/techniques/${t.id}/`}
+                                  >{t.id}</a>
+                                  <span
+                                    role="tooltip"
+                                    class="pointer-events-none absolute left-0 top-full z-20 mt-1 whitespace-nowrap rounded bg-brand-950 px-2 py-1 font-sans text-xs text-white opacity-0 invisible transition-opacity duration-150 group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible"
+                                  >
+                                    {t.name}
+                                  </span>
+                                </span>
                                 <span class={`ml-1.5 border px-1 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide ${maturityClass[t.maturity.base]}`}>
                                   {t.maturity.base}
                                 </span>
