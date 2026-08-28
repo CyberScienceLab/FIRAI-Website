@@ -111,6 +111,17 @@ textarea,
   max-width: 68ch;
 }
 
+/* Utility: keep an overflow-x-auto container scrollable (drag/trackpad/
+   keyboard still work) without showing the scrollbar chrome. Used on wide
+   tables where the visible scrollbar is more visual noise than it's worth. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /*
   Editorial helpers used across the site. See DESIGN.md.
   `eyebrow`     — small-caps red kicker above a heading.

@@ -1,0 +1,139 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import { loadAfirmData } from "../../lib/afirm";
+
+const { phases, evidenceClasses } = loadAfirmData();
+
+const maturityClass: Record<string, string> = {
+  Established: "border-accent-600 text-accent-600",
+  Demonstrated: "border-brand-700 text-brand-700",
+  Proposed: "border-stone-500 text-stone-500",
+};
+
+const maturityLegend: { label: string; description: string }[] = [
+  { label: "Established", description: "Widely adopted with a long, verified track record — mechanics are well-tested even where forensic-specific validation is newer." },
+  { label: "Demonstrated", description: "Shown to work in practice or in adjacent research domains, but not yet independently validated for forensic use." },
+  { label: "Proposed", description: "Research-stage; no independent validation yet. Ambiguous cases default here (the safer-grade rule)." },
+];
+
+const accessLegend: { label: string; name: string; description: string }[] = [
+  { label: "W", name: "White-box", description: "Full internal access — model weights/checkpoints, source code, infrastructure, server-side logs. The examiner can inspect internals directly." },
+  { label: "G", name: "Grey-box", description: "Partial access — some internal logs, an elevated API, or telemetry beyond what a normal user gets, but not full internals." },
+  { label: "B", name: "Black-box", description: "Interface-only access — the examiner interacts with the system the way any external user or API caller would. Inputs and outputs only, nothing internal." },
+];
+
+const toc = [
+  { id: "maturity", label: "Maturity" },
+  { id: "access-capability", label: "Access Capability" },
+  { id: "evidence-classes", label: "Evidence Classes" },
+  { id: "phases", label: "Phases" },
+];
+---
+<Base title="Glossary" description="Definitions of FIRAI's core terms: maturity grades, access capability, evidence classes, and phases.">
+  <PageHeader
+    eyebrow="Reference"
+    title="Glossary"
+    description="Definitions for the terms used throughout the matrix and technique pages."
+  />
+
+  <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:px-8">
+    <nav aria-label="On this page" class="mb-10 lg:sticky lg:top-24 lg:mb-0">
+      <p class="eyebrow">On this page</p>
+      <ul class="mt-3 space-y-2 font-sans text-xs font-bold uppercase tracking-wide">
+        {toc.map((item) => (
+          <li><a class="text-slate-600 hover:text-accent-600" href={`#${item.id}`}>{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="min-w-0">
+      <div id="maturity" class="border-t-2 border-brand-950 pt-4">
+        <p class="eyebrow">Research &amp; validation summary</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Maturity</h2>
+        <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-800">
+          FIRAI records research support, independent replication, forensic method validation, tool
+          implementation verification, and operational adoption separately. These attributes inform —
+          but do not determine — legal admissibility, which is assessed under the law and facts of the
+          target forum. No maturity grade on this site predicts admissibility in a particular case or
+          jurisdiction. Where a grade is ambiguous, the technique defaults to the lower, safer grade —
+          the community disputes upward with evidence, not the reverse.
+        </p>
+        <dl class="mt-6 space-y-4">
+          {maturityLegend.map((m) => (
+            <div class="border-t border-slate-200 pt-3">
+              <dt>
+                <span class={`inline-block border px-1.5 py-0.5 font-sans text-xs font-bold uppercase tracking-wide ${maturityClass[m.label]}`}>
+                  {m.label}
+                </span>
+              </dt>
+              <dd class="mt-2 text-sm text-slate-700">{m.description}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div id="access-capability" class="mt-14 border-t-2 border-brand-950 pt-4 sm:mt-18">
+        <p class="eyebrow">Coverage, not claim strength</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Access Capability</h2>
+        <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-800">
+          Access capability describes what an examiner can <em>reach</em> in a given engagement — it
+          does not by itself determine whether a resulting claim is deterministic, probabilistic, or
+          circumstantial. A cryptographically verifiable black-box response can support a stronger
+          proposition than a white-box artifact of unverified provenance. Claim strength is expressed
+          per finding on each technique's own page, never derived from access tier alone.
+        </p>
+        <dl class="mt-6 space-y-4">
+          {accessLegend.map((a) => (
+            <div class="border-t border-slate-200 pt-3">
+              <dt class="font-sans text-sm font-bold text-brand-950">{a.label} — {a.name}</dt>
+              <dd class="mt-1 text-sm text-slate-700">{a.description}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div id="evidence-classes" class="mt-14 border-t-2 border-brand-950 pt-4 sm:mt-18">
+        <p class="eyebrow">Rows of the matrix</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Evidence Classes</h2>
+        <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-800">
+          Ordered by asserted volatility, most to least — EC01 is lost the moment a process ends; EC07
+          is effectively static. AI evidence introduces silent-mutation volatility: an artifact that
+          persists but whose as-at-incident state decays while the system stays up, which is why EC03
+          and EC04 rank above their intuitively "stable" classical analogues.
+        </p>
+        <dl class="mt-6 space-y-4">
+          {evidenceClasses.map((ec) => (
+            <div class="border-t border-slate-200 pt-3">
+              <dt class="font-sans text-sm font-bold text-brand-950">{ec.id} — {ec.name}</dt>
+              <dd class="mt-1 text-sm text-slate-700">
+                {ec.contents}
+                {ec.volatility_driver && (
+                  <div class="mt-1 text-xs text-slate-500">Volatility driver: {ec.volatility_driver}</div>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div id="phases" class="mt-14 border-t-2 border-brand-950 pt-4 sm:mt-18">
+        <p class="eyebrow">Columns of the matrix</p>
+        <h2 class="mt-1 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">Phases</h2>
+        <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-800">
+          Identification, Collection, Examination, Analysis, and Reporting are organizing views and
+          technique homes, not mandatory serial gates. A technique's ID names a home phase for
+          organization only — it does not imply the work happens once, in order.
+        </p>
+        <dl class="mt-6 space-y-4">
+          {phases.map((p) => (
+            <div class="border-t border-slate-200 pt-3">
+              <dt class="font-sans text-sm font-bold text-brand-950">{p.id} — {p.name}</dt>
+              <dd class="mt-1 text-sm text-slate-700">{p.scope}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </div>
+</Base>

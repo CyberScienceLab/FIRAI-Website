@@ -169,18 +169,16 @@ export function isFlagship(t: Technique): boolean {
   return !!t.description && t.description.trim().length > 0;
 }
 
-// Matrix cell membership (Principle 4): a technique renders in every
-// (evidence class x phase) cell it directly consumes/produces. Cross-cutting
-// techniques carry a phase ID (e.g. "P04") instead of EC IDs in
-// evidence_classes and render as a phase band, not duplicated into every row.
+// Matrix cell membership: a technique renders in every (evidence class x
+// phase) cell it directly consumes/produces. Cross-cutting techniques carry
+// a phase ID (e.g. "P04") instead of EC IDs in evidence_classes, and render
+// in every evidence-class row of that phase (matches MITRE ATT&CK/ATLAS,
+// where broadly-applicable techniques just appear in every relevant column
+// cell rather than a separate band).
 export function matrixCell(ecId: string, phaseId: string): Technique[] {
   return loadAfirmData().techniques.filter(
-    (t) => t.phase === phaseId && t.evidence_classes.includes(ecId)
-  );
-}
-
-export function phaseBandTechniques(phaseId: string): Technique[] {
-  return loadAfirmData().techniques.filter(
-    (t) => t.phase === phaseId && t.evidence_classes.includes(phaseId)
+    (t) =>
+      t.phase === phaseId &&
+      (t.evidence_classes.includes(ecId) || t.evidence_classes.includes(phaseId))
   );
 }
