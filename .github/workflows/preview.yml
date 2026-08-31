@@ -6,6 +6,7 @@ name: preview
 on:
   pull_request:
     branches: [main]
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -51,5 +52,7 @@ jobs:
           # Without this, the action can resolve an empty branch name, which
           # Cloudflare Pages treats as the production branch — deploying a PR
           # straight to production instead of creating a preview. Pinning it
-          # to the PR's actual head branch guarantees a preview deploy.
-          branch: ${{ github.head_ref }}
+          # to the PR's actual head branch guarantees a preview deploy; a
+          # manual workflow_dispatch run (no head_ref) falls back to a fixed
+          # non-production alias so it always previews too.
+          branch: ${{ github.head_ref || 'manual-preview' }}
