@@ -1,0 +1,55 @@
+name: preview
+
+# Builds every PR and deploys it to Cloudflare Pages as a preview URL,
+# commented onto the PR by cloudflare/pages-action. Production deploys stay
+# on GitHub Pages via deploy.yml — this workflow never touches main.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  deployments: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with firai-data submodule)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          # cloudflare/pages-action shells out to wrangler, which delegates
+          # to this project's local wrangler@4.x (package.json) — wrangler v4
+          # requires Node >=22, so this must stay >=22 even though the rest
+          # of the site's tooling is fine on 20.
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: afirm-site
+          directory: dist
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          # Without this, the action can resolve an empty branch name, which
+          # Cloudflare Pages treats as the production branch — deploying a PR
+          # straight to production instead of creating a preview. Pinning it
+          # to the PR's actual head branch guarantees a preview deploy.
+          branch: ${{ github.head_ref }}

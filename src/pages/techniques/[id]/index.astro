@@ -1,12 +1,11 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import PageHeader from "../../../components/PageHeader.astro";
-import Section from "../../../components/Section.astro";
-import { loadAfirmData, getSubTechniques, hasDetailPage, getPhase, getEvidenceClass } from "../../../lib/afirm";
+import { loadAfirmData, getSubTechniques, getPhase, getEvidenceClass } from "../../../lib/afirm";
 
 export function getStaticPaths() {
   const { techniques } = loadAfirmData();
-  return techniques.filter(hasDetailPage).map((t) => ({ params: { id: t.id } }));
+  return techniques.map((t) => ({ params: { id: t.id } }));
 }
 
 const { id } = Astro.params;
@@ -25,12 +24,26 @@ const evidenceClassNames = technique.evidence_classes.map((ecId) => {
 const maturityClass: Record<string, string> = {
   Established: "border-accent-600 text-accent-600",
   Demonstrated: "border-brand-700 text-brand-700",
-  Proposed: "border-slate-500 text-slate-500",
+  Proposed: "border-stone-500 text-stone-500",
 };
+
+// A blank line in notes/description starts a new block; a block with more
+// than one line renders as a bullet list instead of a run-on comma sentence.
+// Lets dense, genuinely-enumerable content (prerequisites, checklist items)
+// read as a list without needing a full markdown pipeline.
+function toBlocks(text?: string | null): string[][] {
+  if (!text) return [];
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => block.split("\n").map((l) => l.trim()).filter(Boolean))
+    .filter((lines) => lines.length > 0);
+}
+const noteBlocks = toBlocks(technique.notes);
+const descriptionBlocks = toBlocks(technique.description);
 
 const breadcrumbs = [
   { label: "Matrix", href: "/" },
-  ...(parent ? [{ label: parent.id, href: hasDetailPage(parent) ? `/techniques/${parent.id}/` : undefined }] : []),
+  ...(parent ? [{ label: parent.id, href: `/techniques/${parent.id}/` }] : []),
   { label: technique.id },
 ];
 ---
@@ -38,7 +51,9 @@ const breadcrumbs = [
   <PageHeader breadcrumbs={breadcrumbs} eyebrow={technique.phase} title={`${technique.id} — ${technique.name}`}>
   </PageHeader>
 
-  <Section>
+  <div class="border-t border-slate-200 py-14 sm:py-18">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-12 lg:px-8 lg:items-start">
+    <div class="min-w-0">
     <span class={`inline-block border px-1.5 py-0.5 font-sans text-xs font-bold uppercase tracking-wide ${maturityClass[technique.maturity.base]}`}>
       {technique.maturity.base}
     </span>
@@ -52,57 +67,42 @@ const breadcrumbs = [
         <ul class="mt-3 space-y-1.5">
           {subTechniques.map((s) => (
             <li>
-              {hasDetailPage(s) ? (
-                <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${s.id}/`}>{s.id} — {s.name}</a>
-              ) : (
-                <span class="text-slate-700">{s.id} — {s.name}</span>
-              )}
+              <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${s.id}/`}>{s.id} — {s.name}</a>
             </li>
           ))}
         </ul>
       </div>
     )}
 
-    {technique.description && (
+    {descriptionBlocks.length > 0 && (
       <div class="mt-8 border-t border-slate-200 pt-6">
         <h2 class="font-sans text-xl font-bold text-brand-950">Description</h2>
-        <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{technique.description}</p>
+        {descriptionBlocks.map((block) =>
+          block.length > 1 ? (
+            <ul class="prose-measure mt-3 list-disc space-y-1 pl-5 text-[1.0625rem] leading-relaxed text-slate-800">
+              {block.map((line) => <li>{line}</li>)}
+            </ul>
+          ) : (
+            <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{block[0]}</p>
+          )
+        )}
       </div>
     )}
 
-    {technique.notes && (
+    {noteBlocks.length > 0 && (
       <div class="mt-8 border-t border-slate-200 pt-6">
         <h2 class="font-sans text-xl font-bold text-brand-950">Notes</h2>
-        <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{technique.notes}</p>
+        {noteBlocks.map((block) =>
+          block.length > 1 ? (
+            <ul class="prose-measure mt-3 list-disc space-y-1 pl-5 text-[1.0625rem] leading-relaxed text-slate-800">
+              {block.map((line) => <li>{line}</li>)}
+            </ul>
+          ) : (
+            <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{block[0]}</p>
+          )
+        )}
       </div>
     )}
-
-    <div class="mt-8 border-t border-slate-200 pt-6">
-      <h2 class="font-sans text-xl font-bold text-brand-950">Metadata</h2>
-      <table class="mt-3 w-full border-collapse">
-        <tbody>
-          <tr class="border-b border-slate-200">
-            <th class="w-48 px-0 py-2 text-left font-sans text-sm font-bold text-brand-950">Phase</th>
-            <td class="px-0 py-2 text-sm text-slate-700">{technique.phase}{phase && ` — ${phase.name}`}</td>
-          </tr>
-          <tr class="border-b border-slate-200">
-            <th class="w-48 px-0 py-2 text-left font-sans text-sm font-bold text-brand-950">Evidence classes</th>
-            <td class="px-0 py-2 text-sm text-slate-700">{evidenceClassNames.join(", ")}</td>
-          </tr>
-          <tr class="border-b border-slate-200">
-            <th class="w-48 px-0 py-2 text-left align-top font-sans text-sm font-bold text-brand-950">Access capability</th>
-            <td class="px-0 py-2 text-sm text-slate-700">
-              {technique.access_capability.length ? technique.access_capability.join(" / ") : "—"}
-              <div class="mt-1 text-xs text-slate-500">Capability/coverage only — not a claim-strength scale.</div>
-            </td>
-          </tr>
-          <tr class="border-b border-slate-200">
-            <th class="w-48 px-0 py-2 text-left font-sans text-sm font-bold text-brand-950">Status</th>
-            <td class="px-0 py-2 text-sm text-slate-700">{technique.status}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
 
     {cp && (cp.does_establish?.length || cp.does_not_establish?.length) && (
       <div class="mt-8 border-t border-slate-200 pt-6">
@@ -159,7 +159,7 @@ const breadcrumbs = [
               <tr class="border-b border-slate-200">
                 <td class="px-0 py-2 text-sm text-slate-700">{rm.id}</td>
                 <td class="px-3 py-2 text-sm text-slate-700">{readinessById[rm.id]?.name ?? "—"}</td>
-                <td class="px-3 py-2 text-sm text-slate-700">{rm.relationship}</td>
+                <td class="px-3 py-2 text-sm text-slate-700 capitalize">{rm.relationship}</td>
               </tr>
             ))}
           </tbody>
@@ -187,5 +187,64 @@ const breadcrumbs = [
       <h2 class="font-sans text-xl font-bold text-brand-950">Case Applications</h2>
       <p class="mt-3 text-sm text-slate-600">No published case applications yet.</p>
     </div>
-  </Section>
+    </div>
+
+    <aside class="mt-10 border-t-2 border-brand-950 pt-4 lg:mt-0 lg:sticky lg:top-24">
+      <p class="eyebrow">Metadata</p>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-sans font-bold text-brand-950">ID</dt>
+          <dd class="text-slate-700">{technique.id}</dd>
+        </div>
+        <div class="border-t border-slate-200 pt-3">
+          <dt class="font-sans font-bold text-brand-950">Phase</dt>
+          <dd class="text-slate-700">{technique.phase}{phase && ` — ${phase.name}`}</dd>
+        </div>
+        <div class="border-t border-slate-200 pt-3">
+          <dt class="font-sans font-bold text-brand-950">Evidence classes</dt>
+          <dd class="mt-1 space-y-1 text-slate-700">
+            {evidenceClassNames.map((name) => <div>{name}</div>)}
+          </dd>
+        </div>
+        <div class="border-t border-slate-200 pt-3">
+          <dt class="font-sans font-bold text-brand-950">Access capability</dt>
+          <dd class="text-slate-700">
+            {technique.access_capability.length ? technique.access_capability.join(" / ") : "—"}
+            <div class="mt-1 text-xs text-slate-500">Capability/coverage only — not a claim-strength scale.</div>
+          </dd>
+        </div>
+        <div class="border-t border-slate-200 pt-3">
+          <dt class="font-sans font-bold text-brand-950">Maturity</dt>
+          <dd class="text-slate-700">
+            {technique.maturity.base}
+            {technique.maturity.qualification && (
+              <div class="mt-1 text-xs text-slate-500">{technique.maturity.qualification}</div>
+            )}
+          </dd>
+        </div>
+        <div class="border-t border-slate-200 pt-3">
+          <dt class="font-sans font-bold text-brand-950">Status</dt>
+          <dd class="text-slate-700 capitalize">{technique.status}</dd>
+        </div>
+        {technique.readiness_measures && technique.readiness_measures.length > 0 && (
+          <div class="border-t border-slate-200 pt-3">
+            <dt class="font-sans font-bold text-brand-950">Readiness measures</dt>
+            <dd class="text-slate-700">
+              {technique.readiness_measures.map((rm, i) => (
+                <>
+                  {i > 0 && ", "}
+                  {rm.id} (<span class="capitalize">{rm.relationship}</span>)
+                </>
+              ))}
+            </dd>
+          </div>
+        )}
+        <div class="border-t border-slate-200 pt-3">
+          <dt class="font-sans font-bold text-brand-950">Case applications</dt>
+          <dd class="text-slate-700">0 published</dd>
+        </div>
+      </dl>
+    </aside>
+    </div>
+  </div>
 </Base>

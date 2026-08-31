@@ -1,10 +1,10 @@
-// Reads the afirm-data git submodule (mounted at repo root as ./afirm-data)
+// Reads the firai-data git submodule (mounted at repo root as ./firai-data)
 // directly, the same way atlas-website reads atlas-data from
 // public/atlas-data — except we read it at *build* time (Node, in Astro's
 // static-generation step) rather than shipping raw YAML to the browser.
 //
-// This intentionally re-implements afirm-data's tools/compile.py merge logic
-// in JS so afirm-site's build has no Python dependency. afirm-data's own CI
+// This intentionally re-implements firai-data's tools/compile.py merge logic
+// in JS so firai-site's build has no Python dependency. firai-data's own CI
 // (pytest) is the source of truth for data *correctness*; this file assumes
 // it already passed and only does structural assembly + light sanity checks.
 import fs from "node:fs";
@@ -12,7 +12,7 @@ import path from "node:path";
 import glob from "fast-glob";
 import yaml from "js-yaml";
 
-const DATA_ROOT = path.resolve(process.cwd(), "afirm-data", "src");
+const DATA_ROOT = path.resolve(process.cwd(), "firai-data", "src");
 
 function loadYaml<T>(relPath: string): T {
   const full = path.join(DATA_ROOT, relPath);
@@ -113,7 +113,7 @@ export function loadAfirmData(): AfirmData {
 
   if (!fs.existsSync(DATA_ROOT)) {
     throw new Error(
-      `afirm-data submodule not found at ${DATA_ROOT}. Run:\n` +
+      `firai-data submodule not found at ${DATA_ROOT}. Run:\n` +
         `  git submodule update --init --recursive`
     );
   }
@@ -161,25 +161,24 @@ export function getEvidenceClass(id: string): EvidenceClass | undefined {
   return loadAfirmData().evidenceClasses.find((ec) => ec.id === id);
 }
 
-// A technique only gets a rendered detail page once it has real flagship
-// content (description); bare metadata-only entries stay unlinked in the
-// matrix rather than pointing at an empty page.
-export function hasDetailPage(t: Technique): boolean {
+// A technique is a "flagship" page once it carries real narrative content
+// (description), not just bare metadata — used purely to style these pages
+// with more emphasis, not to gate whether they get built (every technique
+// gets a page).
+export function isFlagship(t: Technique): boolean {
   return !!t.description && t.description.trim().length > 0;
 }
 
-// Matrix cell membership (Principle 4): a technique renders in every
-// (evidence class x phase) cell it directly consumes/produces. Cross-cutting
-// techniques carry a phase ID (e.g. "P04") instead of EC IDs in
-// evidence_classes and render as a phase band, not duplicated into every row.
+// Matrix cell membership: a technique renders in every (evidence class x
+// phase) cell it directly consumes/produces. Cross-cutting techniques carry
+// a phase ID (e.g. "P04") instead of EC IDs in evidence_classes, and render
+// in every evidence-class row of that phase (matches MITRE ATT&CK/ATLAS,
+// where broadly-applicable techniques just appear in every relevant column
+// cell rather than a separate band).
 export function matrixCell(ecId: string, phaseId: string): Technique[] {
   return loadAfirmData().techniques.filter(
-    (t) => t.phase === phaseId && t.evidence_classes.includes(ecId)
-  );
-}
-
-export function phaseBandTechniques(phaseId: string): Technique[] {
-  return loadAfirmData().techniques.filter(
-    (t) => t.phase === phaseId && t.evidence_classes.includes(phaseId)
+    (t) =>
+      t.phase === phaseId &&
+      (t.evidence_classes.includes(ecId) || t.evidence_classes.includes(phaseId))
   );
 }

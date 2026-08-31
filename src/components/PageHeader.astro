@@ -10,23 +10,31 @@ interface Props {
   breadcrumbs?: Crumb[];
 }
 const { eyebrow, title, description, breadcrumbs = [] } = Astro.props;
+const hasAside = Astro.slots.has("aside");
 ---
 <header class="bg-brand-950">
-  <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-    {breadcrumbs.length > 0 && (
-      <nav aria-label="Breadcrumb">
-        <p class="font-sans text-sm text-slate-400">
-          {breadcrumbs.map((c, i) => (
-            <>
-              {i > 0 && <span class="mx-1.5">/</span>}
-              {c.href ? <a class="text-slate-400 hover:text-white" href={c.href}>{c.label}</a> : <span>{c.label}</span>}
-            </>
-          ))}
-        </p>
-      </nav>
+  <div class={`mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 ${hasAside ? "lg:grid lg:grid-cols-[1fr_auto] lg:items-center lg:gap-12" : ""}`}>
+    <div>
+      {breadcrumbs.length > 0 && (
+        <nav aria-label="Breadcrumb">
+          <p class="font-sans text-sm text-slate-400">
+            {breadcrumbs.map((c, i) => (
+              <>
+                {i > 0 && <span class="mx-1.5">/</span>}
+                {c.href ? <a class="text-slate-400 hover:text-white" href={c.href}>{c.label}</a> : <span>{c.label}</span>}
+              </>
+            ))}
+          </p>
+        </nav>
+      )}
+      {eyebrow && <p class="eyebrow mt-3 text-accent-300">{eyebrow}</p>}
+      <h1 class="mt-2 text-4xl font-bold tracking-tight text-white sm:text-5xl">{title}</h1>
+      {description && <p class="prose-measure mt-4 text-[1.0625rem] leading-relaxed text-slate-300">{description}</p>}
+    </div>
+    {hasAside && (
+      <div class="mt-8 lg:mt-0">
+        <slot name="aside" />
+      </div>
     )}
-    {eyebrow && <p class="eyebrow mt-3 text-accent-300">{eyebrow}</p>}
-    <h1 class="mt-2 text-4xl font-bold tracking-tight text-white sm:text-5xl">{title}</h1>
-    {description && <p class="prose-measure mt-4 text-[1.0625rem] leading-relaxed text-slate-300">{description}</p>}
   </div>
 </header>
