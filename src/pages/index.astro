@@ -32,7 +32,7 @@ const maturityBg: Record<string, string> = {
 };
 ---
 <Base title="Matrix" description="FIRAI — the Forensic Investigation Reference for AI.">
-  <PageHeader eyebrow="Forensic Investigation Reference for AI" title="FIRAI">
+  <PageHeader title="Forensic Investigation Reference for AI">
     <div slot="aside" class="grid grid-cols-3 gap-x-10 gap-y-6">
       {stats.map((s) => (
         <div>
@@ -46,7 +46,7 @@ const maturityBg: Record<string, string> = {
   <div class="border-t border-slate-200 py-10 sm:py-14">
     <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
       <p class="font-sans text-4xl font-bold tracking-tight text-brand-950 sm:text-5xl" aria-hidden="true">FIRAI</p>
-      <p class="prose-measure mx-auto mt-6 text-[1.0625rem] leading-relaxed text-slate-800">
+      <p class="prose-measure mx-auto mt-6 text-left text-[1.0625rem] leading-relaxed text-slate-800">
         An openly licensed knowledge base for post-incident forensic investigation of AI systems. Rows
         are FIRAI's seven AI evidence classes, ordered by asserted volatility (EC01 most volatile →
         EC07 most stable). Columns are the five forensic phases.
