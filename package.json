@@ -1,5 +1,5 @@
 {
-  "name": "afirm-site",
+  "name": "firai-site",
   "type": "module",
   "version": "0.1.0",
   "private": true,
@@ -7,16 +7,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check-data": "node --experimental-vm-modules ./scripts/check-data.mjs"
+    "check-data": "node ./scripts/check-data.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.0",
     "@fontsource-variable/source-serif-4": "^5.3.0",
-    "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.2.9",
     "fast-glob": "^3.3.2",
     "js-yaml": "^4.1.0",
-    "tailwindcss": "^4.3.3",
     "wrangler": "^4.125.0"
   },
   "devDependencies": {

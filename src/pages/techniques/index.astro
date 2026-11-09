@@ -1,0 +1,40 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Footprint from "../../components/Footprint.astro";
+import Access from "../../components/Access.astro";
+import Maturity from "../../components/Maturity.astro";
+import { loadData, parentsInPhase, getSubTechniques, hasClaimProfile } from "../../lib/firai";
+const { phases, counts } = loadData();
+---
+<Base title="All techniques" section="techniques" description="Every FIRAI technique and sub-technique, grouped by forensic phase.">
+  <PageHead title="All techniques" crumbs={[{ label: "Matrix", href: "/" }, { label: "Techniques" }]}
+    lede={`${counts.techniques_parent} techniques and ${counts.techniques_sub} sub-techniques, grouped by the phase each belongs to. Phases are organizing homes, not mandatory serial steps.`} />
+  <div class="wrap two-col">
+    <nav class="toc" aria-label="Phases">
+      <ul>{phases.map((p) => <li><a href={`#${p.id}`}>{p.id} {p.name}</a></li>)}</ul>
+    </nav>
+    <div>
+      {phases.map((p) => (
+        <section class="section" id={p.id}>
+          <h2 class="section-title">{p.id} {p.name}</h2>
+          <p class="prose" style="margin-bottom:14px">{p.scope}</p>
+          <div class="tscroll"><table class="dtable">
+            <thead><tr><th class="nowrap">ID</th><th>Technique</th><th>Maturity</th><th>Access</th><th>Evidence</th></tr></thead>
+            <tbody>
+              {parentsInPhase(p.id).flatMap((t) => [t, ...getSubTechniques(t.id)]).map((t) => (
+                <tr>
+                  <td class="nowrap" style={t.sub_of ? "padding-left:24px" : ""}><a href={`/techniques/${t.id}/`}>{t.id}</a></td>
+                  <td><a href={`/techniques/${t.id}/`} style="color:var(--ink)">{t.name}</a>{hasClaimProfile(t) && <span class="chip" style="margin-left:8px;font-size:.6875rem;padding:2px 7px">Full profile</span>}</td>
+                  <td><Maturity base={t.maturity.base} /></td>
+                  <td><Access list={t.access_capability} /></td>
+                  <td><Footprint t={t} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>

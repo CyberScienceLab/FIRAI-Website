@@ -1,0 +1,32 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { loadData, techniquesUsingReadiness, mentions } from "../../lib/firai";
+const { readiness, gaps } = loadData();
+const typeLabel: Record<string, string> = { strengthen: "Strengthens an existing control" };
+---
+<Base title="Forensic readiness measures" section="readiness" description="Measures a system owner can take before an AI incident so that forensic techniques have evidence to work with.">
+  <PageHead title="Forensic readiness measures" crumbs={[{ label: "Matrix", href: "/" }, { label: "Readiness" }]}
+    lede="What an organization can put in place before an incident so that an investigation has evidence to work with. Evidence that was never captured cannot be preserved afterwards." />
+  <div class="wrap section">
+    {readiness.map((r) => {
+      const users = techniquesUsingReadiness(r.id);
+      const addr = gaps.filter((g) => (r.description ?? "").includes(g.id));
+      const named = mentions(r.id).techniques.filter((t) => !users.some((u) => u.t.id === t.id));
+      return (
+        <article class="entry" id={r.id}>
+          <div class="entry-head"><span class="tid">{r.id}</span><h2 style="flex-basis:100%">{r.name}</h2></div>
+          {r.type && <p class="meta" style="margin-top:6px"><span class="chip">{typeLabel[r.type] ?? r.type}</span></p>}
+          {r.description ? <p class="prose">{r.description}</p> : <p class="prose" style="color:var(--muted)">Description not yet written.</p>}
+          {(users.length > 0 || named.length > 0) && (
+            <p class="meta"><span>Supports</span>
+              {users.map(({ t, relationship }) => <a class="chip" href={`/techniques/${t.id}/`} title={`${relationship}`}>{t.id} {t.name} <small style="color:var(--muted)">{relationship}</small></a>)}
+              {named.map((t) => <a class="chip" href={`/techniques/${t.id}/`}>{t.id} {t.name}</a>)}
+            </p>
+          )}
+          {addr.length > 0 && <p class="meta"><span>Partly addresses</span>{addr.map((g) => <a class="chip chip-gap" href={`/gaps/#${g.id}`}>{g.id} {g.name}</a>)}</p>}
+        </article>
+      );
+    })}
+  </div>
+</Base>

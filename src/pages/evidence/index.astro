@@ -1,0 +1,31 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { loadData, matrixCell, phaseBands } from "../../lib/firai";
+const { phases, evidenceClasses } = loadData();
+---
+<Base title="Evidence classes" section="evidence" description="FIRAI's seven AI evidence classes, ordered by volatility, and the techniques that work on each.">
+  <PageHead title="Evidence classes" crumbs={[{ label: "Matrix", href: "/" }, { label: "Evidence classes" }]}
+    lede="Seven classes of AI evidence, ordered by how quickly they are lost. Classical volatility asks what disappears when power is cut. AI systems add silent mutation: evidence that persists but whose as-at-incident state decays while the system keeps running." />
+  <div class="wrap section">
+    {evidenceClasses.map((e) => (
+      <article class="entry ec" id={e.id} data-rank={e.volatility_rank}>
+        <div class="entry-head"><span class="tid">{e.id}, volatility rank {e.volatility_rank} of {evidenceClasses.length}</span><h2 style="flex-basis:100%">{e.name}</h2></div>
+        {e.contents && <p class="prose"><strong style="font-family:var(--sans);font-size:.875rem;color:var(--ink)">Includes</strong> {e.contents}</p>}
+        {e.volatility_driver && <p class="prose" style="margin-top:4px"><strong style="font-family:var(--sans);font-size:.875rem;color:var(--ink)">Why it is lost</strong> {e.volatility_driver}</p>}
+        <div class="ec-phases">
+          {phases.map((p) => {
+            const list = matrixCell(e.id, p.id);
+            return (
+              <div>
+                <h3>{p.name}</h3>
+                {list.length ? <ul class="cell">{list.map((t) => <li><a class:list={{ sub: !!t.sub_of }} href={`/techniques/${t.id}/`}><span class={`mdot mat-${t.maturity.base}`} aria-hidden="true"></span><span>{t.name}</span></a></li>)}</ul>
+                  : <span class="cell-empty">{phaseBands(p.id).length ? "Phase-wide techniques only" : "No technique"}</span>}
+              </div>
+            );
+          })}
+        </div>
+      </article>
+    ))}
+  </div>
+</Base>

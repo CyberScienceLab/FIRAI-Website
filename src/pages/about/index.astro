@@ -1,0 +1,66 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { loadData, DATA_REPO } from "../../lib/firai";
+const { counts } = loadData();
+const bib = `@misc{firai2026,
+  title        = {{FIRAI}: Forensic Investigation Reference for {AI}, version 0.1},
+  author       = {{Cyber Science Lab, University of Guelph}},
+  year         = {2026},
+  howpublished = {\\url{https://firai.cybersciencelab.com}},
+  note         = {Data: https://github.com/CyberScienceLab/FIRAI-Data}
+}`;
+const principles = [
+  ["Defensibility over completeness", "Every technique carries a validation profile and references, or is openly graded Proposed. Missing coverage is shown as a gap, not hidden."],
+  ["Validation is separate from admissibility", "Maturity summarizes research and validation. It is never a legal conclusion."],
+  ["Safer-grade rule", "When a grade is ambiguous, the lower grade is used. The community disputes upward with evidence."],
+  ["Techniques belong to phases, not cells", "The matrix is a view of the data. Phase-wide techniques appear once per phase instead of being copied into every row."],
+  ["Access is coverage, not claim strength", "White, grey and black-box describe what an examiner can reach. Claim strength is stated per finding."],
+  ["Existing forensic vocabulary first", "Phase names are classical and evidence handling follows ISO/IEC 27037 and NIST SP 800-86. New terms are reserved for AI-native concepts."],
+  ["Claims carry their limits", "Each technique states what it does and does not establish, the alternative explanations, corroboration needed, quality controls and stop conditions."],
+  ["Lawful and proportionate collection", "Techniques assume engagement authority and a legal basis. Volatility never creates legal authority."],
+  ["Hostile-evidence safety", "AI artifacts are untrusted and may carry code or prompt-injection payloads. Work on isolated copies with recorded tool versions."],
+  ["Epistemic caveats are content", "Non-determinism, adversarial evasion and contested reliability belong on the card itself."],
+  ["No absence claim without a dated search", "A statement that no method exists is itself a claim and needs a checkable search behind it."],
+];
+---
+<Base title="About FIRAI" section="about" description="What FIRAI is, the principles behind it, how to contribute and how to cite it.">
+  <PageHead title="About FIRAI" crumbs={[{ label: "Matrix", href: "/" }, { label: "About" }]}
+    lede="FIRAI, the Forensic Investigation Reference for AI, is an openly licensed knowledge base for investigating AI systems after an incident. It plays the role for investigators that MITRE ATLAS plays for threat modelling: a shared vocabulary that tools, reports and research can point to." />
+  <div class="wrap two-col">
+    <nav class="toc" aria-label="On this page"><ul>
+      <li><a href="#what">What it covers</a></li><li><a href="#principles">Principles</a></li>
+      <li><a href="#status">Status of v0.1</a></li><li><a href="#contribute">Contribute</a></li><li><a href="#cite">Cite</a></li>
+    </ul></nav>
+    <div>
+      <section class="section" id="what">
+        <h2 class="section-title">What it covers</h2>
+        <div class="prose">
+          <p>FIRAI catalogues investigative techniques, not attacks. Version 0.1 holds {counts.techniques_parent} techniques and {counts.techniques_sub} sub-techniques across five classical forensic phases, seven AI evidence classes ordered by volatility, {counts.readiness_measures} forensic readiness measures and {counts.gaps} open gaps.</p>
+          <p>It is a taxonomy. It names and grades methods so that investigators, counsel, regulators and tool builders can refer to the same thing. Step-by-step procedures belong in playbooks built on top of it.</p>
+        </div>
+      </section>
+      <section class="section" id="principles">
+        <h2 class="section-title">Principles</h2>
+        <p class="prose" style="margin-bottom:14px">Every record is held to these before anything else. The authoritative text is in the data repository's <a href={`${DATA_REPO}/blob/main/CONTRIBUTING.md`}>contribution guide</a>.</p>
+        <ol class="principles">{principles.map(([h, b]) => <li><strong>{h}</strong>{b}</li>)}</ol>
+      </section>
+      <section class="section" id="status">
+        <h2 class="section-title">Status of v0.1</h2>
+        <div class="prose">
+          <p>This release is a request for community comment. Many entries carry core metadata only; their full claim profiles are being written. Grades are deliberately conservative. Formal contribution mechanics (contributor agreement, two-reviewer rule for maturity changes) are not live yet, so contributions currently arrive as issues.</p>
+        </div>
+      </section>
+      <section class="section" id="contribute">
+        <h2 class="section-title">Contribute</h2>
+        <div class="prose"><p>All content lives as YAML in the public data repository; this site is generated from it. To correct an entry, use the "Suggest a correction" button on its page. To propose a technique, or evidence that changes a grade or closes a gap, open an issue.</p></div>
+        <p class="hero-actions"><a class="btn" href={`${DATA_REPO}/issues/new/choose`}>Open an issue</a><a class="btn btn-quiet" href={DATA_REPO}>Browse the data</a></p>
+      </section>
+      <section class="section" id="cite">
+        <h2 class="section-title">Cite</h2>
+        <p class="prose" style="margin-bottom:12px">Content is licensed CC BY 4.0. Please cite the release you used.</p>
+        <pre class="cite">{bib}</pre>
+      </section>
+    </div>
+  </div>
+</Base>

@@ -9,7 +9,7 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"  # Astro 7 requires Node >= 22.12
 
 # Netlify doesn't check out submodules by default in all plans; if the build
 # fails to find ./firai-data, enable "Submodules" in Site settings > Build &

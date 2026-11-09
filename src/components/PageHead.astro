@@ -1,0 +1,22 @@
+---
+interface Crumb { label: string; href?: string }
+interface Props { title: string; lede?: string; crumbs?: Crumb[] }
+const { title, lede, crumbs = [] } = Astro.props;
+---
+<header class="page-head">
+  <div class="wrap">
+    {crumbs.length > 0 && (
+      <nav class="crumbs" aria-label="Breadcrumb">
+        {crumbs.map((c, i) => (
+          <>
+            {i > 0 && <span aria-hidden="true">/</span>}
+            {c.href ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+          </>
+        ))}
+      </nav>
+    )}
+    <slot name="title"><h1>{title}</h1></slot>
+    {lede && <p class="lede">{lede}</p>}
+    <slot />
+  </div>
+</header>
