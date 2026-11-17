@@ -1,0 +1,21 @@
+---
+// Page header: breadcrumb trail, title and lede. The last crumb is the current page.
+interface Crumb { label: string; href?: string }
+interface Props { crumbs: Crumb[]; title: string; lede?: string }
+const { crumbs, title, lede } = Astro.props;
+---
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      {crumbs.map((c, i) => (
+        <>
+          {i > 0 && <span aria-hidden="true">/</span>}
+          {c.href ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+        </>
+      ))}
+    </nav>
+    <h1>{title}</h1>
+    {lede && <p class="lede">{lede}</p>}
+    <slot />
+  </div>
+</header>

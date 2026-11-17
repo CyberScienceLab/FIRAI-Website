@@ -1,7 +1,14 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import PageHeader from "../../../components/PageHeader.astro";
-import { loadAfirmData, getSubTechniques, getPhase, getEvidenceClass } from "../../../lib/afirm";
+import Mat from "../../../components/Mat.astro";
+import Access from "../../../components/Access.astro";
+import Footprint from "../../../components/Footprint.astro";
+import Lifecycle from "../../../components/Lifecycle.astro";
+import {
+  loadAfirmData, getSubTechniques, getPhase, getEvidenceClass, url, techniqueUrl,
+  correctionUrl, sourceUrl, MATURITY_TEXT, accessView, footprint, isWholePhase,
+  techniqueEcs, adjacent, toBlocks,
+} from "../../../lib/afirm";
 
 export function getStaticPaths() {
   const { techniques } = loadAfirmData();
@@ -9,242 +16,243 @@ export function getStaticPaths() {
 }
 
 const { id } = Astro.params;
-const { techniques, readiness } = loadAfirmData();
-const technique = techniques.find((t) => t.id === id)!;
-const subTechniques = getSubTechniques(technique.id);
-const parent = technique.sub_of ? techniques.find((t) => t.id === technique.sub_of) : null;
+const { techniques, readiness, evidenceClasses } = loadAfirmData();
+const t = techniques.find((x) => x.id === id)!;
+const parent = t.sub_of ? techniques.find((x) => x.id === t.sub_of) : undefined;
+const subs = getSubTechniques(t.id);
+const phase = getPhase(t.phase)!;
+const phaseLink = `${url("techniques")}#${phase.id}`;
 const readinessById = Object.fromEntries(readiness.map((r) => [r.id, r]));
-const cp = technique.claim_profile;
-const phase = getPhase(technique.phase);
-const evidenceClassNames = technique.evidence_classes.map((ecId) => {
-  const ec = getEvidenceClass(ecId);
-  return ec ? `${ec.id} — ${ec.name}` : ecId;
-});
+const cp = t.claim_profile;
+const hasProfile = !!cp && !!(cp.does_establish?.length || cp.does_not_establish?.length);
+const isStub = !t.description;
+const descriptionBlocks = toBlocks(t.description);
+const noteBlocks = toBlocks(t.notes);
+const { prev, next } = adjacent(t.id);
+const whole = isWholePhase(t);
+const ecs = techniqueEcs(t).map((ecId) => getEvidenceClass(ecId)!).filter(Boolean);
+const rank = (ecId: string) => evidenceClasses.findIndex((ec) => ec.id === ecId) + 1;
+const refs = t.references ?? [];
+const parentRefCount = parent?.references?.length ?? 0;
+const siblings = parent ? getSubTechniques(parent.id).filter((s) => s.id !== t.id) : [];
+const mentionsId = (text: string | null | undefined, gid: string) => !!text && new RegExp(`\\b${gid}\\b`).test(text);
+const relatedGaps = loadAfirmData().gaps.filter((g) => mentionsId(t.notes, g.id) || mentionsId(t.description, g.id));
 
-const maturityClass: Record<string, string> = {
-  Established: "border-accent-600 text-accent-600",
-  Demonstrated: "border-brand-700 text-brand-700",
-  Proposed: "border-stone-500 text-stone-500",
-};
-
-// A blank line in notes/description starts a new block; a block with more
-// than one line renders as a bullet list instead of a run-on comma sentence.
-// Lets dense, genuinely-enumerable content (prerequisites, checklist items)
-// read as a list without needing a full markdown pipeline.
-function toBlocks(text?: string | null): string[][] {
-  if (!text) return [];
-  return text
-    .split(/\n\s*\n/)
-    .map((block) => block.split("\n").map((l) => l.trim()).filter(Boolean))
-    .filter((lines) => lines.length > 0);
-}
-const noteBlocks = toBlocks(technique.notes);
-const descriptionBlocks = toBlocks(technique.description);
-
-const breadcrumbs = [
-  { label: "Matrix", href: "/" },
-  ...(parent ? [{ label: parent.id, href: `/techniques/${parent.id}/` }] : []),
-  { label: technique.id },
-];
+const restSections = [
+  { title: "Alternative propositions", items: cp?.alternative_propositions },
+  { title: "Corroboration requirements", items: cp?.corroboration_requirements },
+  { title: "Quality controls", items: cp?.quality_controls },
+  { title: "Stop conditions", items: cp?.stop_conditions },
+].filter((s) => s.items && s.items.length);
 ---
-<Base title={`${technique.id} — ${technique.name}`}>
-  <PageHeader breadcrumbs={breadcrumbs} eyebrow={technique.phase} title={`${technique.id} — ${technique.name}`}>
-  </PageHeader>
-
-  <div class="border-t border-slate-200 py-14 sm:py-18">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-12 lg:px-8 lg:items-start">
-    <div class="min-w-0">
-    <span class={`inline-block border px-1.5 py-0.5 font-sans text-xs font-bold uppercase tracking-wide ${maturityClass[technique.maturity.base]}`}>
-      {technique.maturity.base}
-    </span>
-    {technique.maturity.qualification && (
-      <span class="ml-2 text-sm text-slate-600">({technique.maturity.qualification})</span>
-    )}
-
-    {subTechniques.length > 0 && (
-      <div class="mt-8 border-t border-slate-200 pt-6">
-        <h2 class="font-sans text-xl font-bold text-brand-950">Sub-techniques</h2>
-        <ul class="mt-3 space-y-1.5">
-          {subTechniques.map((s) => (
-            <li>
-              <a class="text-accent-600 hover:text-accent-700" href={`/techniques/${s.id}/`}>{s.id} — {s.name}</a>
-            </li>
-          ))}
-        </ul>
+<Base title={`${t.id} ${t.name}`} description={(t.notes ?? t.description ?? t.name).split("\n")[0].slice(0, 200)}>
+  <header class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href={url()}>Matrix</a><span aria-hidden="true">/</span>
+        <a href={phaseLink}>{phase.id} {phase.name}</a><span aria-hidden="true">/</span>
+        {parent && <><a href={techniqueUrl(parent.id)}>{parent.id}</a><span aria-hidden="true">/</span></>}
+        <span aria-current="page">{t.id}</span>
+      </nav>
+      <div class="th-title">
+        {parent
+          ? <span class="tid">{t.id} · sub-technique of <a href={techniqueUrl(parent.id)}>{parent.name}</a></span>
+          : <span class="tid">{t.id}</span>}
+        <h1 style="flex-basis:100%">{t.name}</h1>
       </div>
-    )}
-
-    {descriptionBlocks.length > 0 && (
-      <div class="mt-8 border-t border-slate-200 pt-6">
-        <h2 class="font-sans text-xl font-bold text-brand-950">Description</h2>
-        {descriptionBlocks.map((block) =>
-          block.length > 1 ? (
-            <ul class="prose-measure mt-3 list-disc space-y-1 pl-5 text-[1.0625rem] leading-relaxed text-slate-800">
-              {block.map((line) => <li>{line}</li>)}
-            </ul>
-          ) : (
-            <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{block[0]}</p>
-          )
-        )}
-      </div>
-    )}
-
-    {noteBlocks.length > 0 && (
-      <div class="mt-8 border-t border-slate-200 pt-6">
-        <h2 class="font-sans text-xl font-bold text-brand-950">Notes</h2>
-        {noteBlocks.map((block) =>
-          block.length > 1 ? (
-            <ul class="prose-measure mt-3 list-disc space-y-1 pl-5 text-[1.0625rem] leading-relaxed text-slate-800">
-              {block.map((line) => <li>{line}</li>)}
-            </ul>
-          ) : (
-            <p class="prose-measure mt-3 text-[1.0625rem] leading-relaxed text-slate-800">{block[0]}</p>
-          )
-        )}
-      </div>
-    )}
-
-    {cp && (cp.does_establish?.length || cp.does_not_establish?.length) && (
-      <div class="mt-8 border-t border-slate-200 pt-6">
-        <h2 class="font-sans text-xl font-bold text-brand-950">Claim &amp; Validation Profile</h2>
-        {cp.does_establish && cp.does_establish.length > 0 && (
-          <>
-            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Does establish</h3>
-            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.does_establish.map((x) => <li>{x}</li>)}</ul>
-          </>
-        )}
-        {cp.does_not_establish && cp.does_not_establish.length > 0 && (
-          <>
-            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Does not establish</h3>
-            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.does_not_establish.map((x) => <li>{x}</li>)}</ul>
-          </>
-        )}
-        {cp.alternative_propositions && cp.alternative_propositions.length > 0 && (
-          <>
-            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Alternative propositions &amp; corroboration</h3>
-            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.alternative_propositions.map((x) => <li>{x}</li>)}</ul>
-          </>
-        )}
-        {cp.quality_controls && cp.quality_controls.length > 0 && (
-          <>
-            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Quality controls</h3>
-            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.quality_controls.map((x) => <li>{x}</li>)}</ul>
-          </>
-        )}
-        {cp.stop_conditions && cp.stop_conditions.length > 0 && (
-          <>
-            <h3 class="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-brand-950">Case-specific limitations &amp; stop conditions</h3>
-            <ul class="prose-measure mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{cp.stop_conditions.map((x) => <li>{x}</li>)}</ul>
-          </>
-        )}
-        <p class="mt-4 text-xs text-slate-500">
-          Admissibility is not stated here — see the Evidentiary Standard Assessment (T0502) jurisdiction overlays.
-        </p>
-      </div>
-    )}
-
-    {technique.readiness_measures && technique.readiness_measures.length > 0 && (
-      <div class="mt-8 border-t border-slate-200 pt-6">
-        <h2 class="font-sans text-xl font-bold text-brand-950">Forensic Readiness Measures</h2>
-        <table class="mt-3 w-full border-collapse">
-          <thead>
-            <tr class="border-b-2 border-brand-950">
-              <th class="px-0 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">ID</th>
-              <th class="px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">Measure</th>
-              <th class="px-3 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">Relationship</th>
-            </tr>
-          </thead>
-          <tbody>
-            {technique.readiness_measures.map((rm) => (
-              <tr class="border-b border-slate-200">
-                <td class="px-0 py-2 text-sm text-slate-700">{rm.id}</td>
-                <td class="px-3 py-2 text-sm text-slate-700">{readinessById[rm.id]?.name ?? "—"}</td>
-                <td class="px-3 py-2 text-sm text-slate-700 capitalize">{rm.relationship}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )}
-
-    {technique.references && technique.references.length > 0 && (
-      <div class="mt-8 border-t border-slate-200 pt-6">
-        <h2 class="font-sans text-xl font-bold text-brand-950">References</h2>
-        <ol class="prose-measure mt-3 list-decimal space-y-1 pl-5 text-sm text-slate-700">
-          {technique.references.map((r) => (
-            <li>
-              {r.text}
-              {r.status === "verify" && (
-                <span class="text-xs text-slate-500"> (citation pending verification)</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </div>
-    )}
-
-    <div class="mt-8 border-t border-slate-200 pt-6">
-      <h2 class="font-sans text-xl font-bold text-brand-950">Case Applications</h2>
-      <p class="mt-3 text-sm text-slate-600">No published case applications yet.</p>
-    </div>
-    </div>
-
-    <aside class="mt-10 border-t-2 border-brand-950 pt-4 lg:mt-0 lg:sticky lg:top-24">
-      <p class="eyebrow">Metadata</p>
-      <dl class="mt-3 space-y-3 text-sm">
+      <dl class="th-facts">
         <div>
-          <dt class="font-sans font-bold text-brand-950">ID</dt>
-          <dd class="text-slate-700">{technique.id}</dd>
+          <dt>Maturity</dt>
+          <dd><Mat grade={t.maturity.base} large /></dd>
+          <dd class="qual">{t.maturity.qualification ? `Qualified: ${t.maturity.qualification}` : MATURITY_TEXT[t.maturity.base]}</dd>
         </div>
-        <div class="border-t border-slate-200 pt-3">
-          <dt class="font-sans font-bold text-brand-950">Phase</dt>
-          <dd class="text-slate-700">{technique.phase}{phase && ` — ${phase.name}`}</dd>
+        <div>
+          <dt>Phase</dt>
+          <dd><a href={phaseLink}>{phase.id} {phase.name}</a></dd>
         </div>
-        <div class="border-t border-slate-200 pt-3">
-          <dt class="font-sans font-bold text-brand-950">Evidence classes</dt>
-          <dd class="mt-1 space-y-1 text-slate-700">
-            {evidenceClassNames.map((name) => <div>{name}</div>)}
-          </dd>
+        <div>
+          <dt>Access</dt>
+          <dd><Access technique={t} /><span>{accessView(t).text}</span></dd>
         </div>
-        <div class="border-t border-slate-200 pt-3">
-          <dt class="font-sans font-bold text-brand-950">Access capability</dt>
-          <dd class="text-slate-700">
-            {technique.access_capability.length ? technique.access_capability.join(" / ") : "—"}
-            <div class="mt-1 text-xs text-slate-500">Capability/coverage only — not a claim-strength scale.</div>
-          </dd>
+        <div>
+          <dt>Evidence footprint</dt>
+          <dd><Footprint technique={t} large /><span>{footprint(t).count}</span></dd>
         </div>
-        <div class="border-t border-slate-200 pt-3">
-          <dt class="font-sans font-bold text-brand-950">Maturity</dt>
-          <dd class="text-slate-700">
-            {technique.maturity.base}
-            {technique.maturity.qualification && (
-              <div class="mt-1 text-xs text-slate-500">{technique.maturity.qualification}</div>
-            )}
-          </dd>
-        </div>
-        <div class="border-t border-slate-200 pt-3">
-          <dt class="font-sans font-bold text-brand-950">Status</dt>
-          <dd class="text-slate-700 capitalize">{technique.status}</dd>
-        </div>
-        {technique.readiness_measures && technique.readiness_measures.length > 0 && (
-          <div class="border-t border-slate-200 pt-3">
-            <dt class="font-sans font-bold text-brand-950">Readiness measures</dt>
-            <dd class="text-slate-700">
-              {technique.readiness_measures.map((rm, i) => (
-                <>
-                  {i > 0 && ", "}
-                  {rm.id} (<span class="capitalize">{rm.relationship}</span>)
-                </>
-              ))}
-            </dd>
+        {t.lifecycle_stages && t.lifecycle_stages.length > 0 && (
+          <div class="lc-fact">
+            <dt>AI lifecycle stages (<a href={`${url("glossary")}#lifecycle`}>NIST AI RMF</a>)</dt>
+            <dd><Lifecycle technique={t} /></dd>
           </div>
         )}
-        <div class="border-t border-slate-200 pt-3">
-          <dt class="font-sans font-bold text-brand-950">Case applications</dt>
-          <dd class="text-slate-700">0 published</dd>
-        </div>
       </dl>
-    </aside>
     </div>
+  </header>
+
+  <div class="wrap tlayout">
+    <article>
+      {isStub && (
+        <div class="block">
+          <p class="callout stub"><strong>Core entry.</strong> This technique has its identity, grade, evidence and access recorded, but its full description and claim profile (what it does and does not establish) have not been written yet. <a href={correctionUrl(t.id)}>Help write it</a>.</p>
+        </div>
+      )}
+
+      {descriptionBlocks.length > 0 && (
+        <section class="block">
+          <h2>Description</h2>
+          <div class="prose">
+            {descriptionBlocks.map((b) => (b.length > 1 ? <ul>{b.map((l) => <li>{l}</li>)}</ul> : <p>{b[0]}</p>))}
+          </div>
+        </section>
+      )}
+
+      {noteBlocks.length > 0 && (
+        <section class="block">
+          <h2>{isStub ? "Summary" : "Notes"}</h2>
+          <div class="prose">
+            {noteBlocks.map((b) => (b.length > 1 ? <ul>{b.map((l) => <li>{l}</li>)}</ul> : <p>{b[0]}</p>))}
+          </div>
+        </section>
+      )}
+
+      {subs.length > 0 && (
+        <section class="block">
+          <h2>Sub-techniques</h2>
+          <div class="tscroll">
+            <table class="dtable">
+              <thead><tr><th class="nowrap">ID</th><th>Name</th><th>Maturity</th><th>Access</th></tr></thead>
+              <tbody>
+                {subs.map((s) => (
+                  <tr>
+                    <td class="nowrap"><a href={techniqueUrl(s.id)}>{s.id}</a></td>
+                    <td><a href={techniqueUrl(s.id)}>{s.name}</a>{s.maturity.qualification && <div class="qual">{s.maturity.qualification}</div>}</td>
+                    <td><Mat grade={s.maturity.base} /></td>
+                    <td><Access technique={s} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {hasProfile && cp && (
+        <section class="block">
+          <h2>Claim and validation profile</h2>
+          <div class="claim-pair">
+            <div class="claim yes">
+              <h3>Does establish</h3>
+              <ul>{(cp.does_establish ?? []).map((x) => <li>{x}</li>)}</ul>
+            </div>
+            <div class="claim no">
+              <h3>Does not establish</h3>
+              <ul>{(cp.does_not_establish ?? []).map((x) => <li>{x}</li>)}</ul>
+            </div>
+          </div>
+          {restSections.length > 0 && (
+            <div class="claim-rest">
+              {restSections.map((s) => (
+                <div class="claim">
+                  <h3>{s.title}</h3>
+                  <ul>{s.items!.map((x) => <li>{x}</li>)}</ul>
+                </div>
+              ))}
+            </div>
+          )}
+          <p class="callout legal" style="margin-top:12px">This profile describes research and validation status, not admissibility. Forum-specific standards are mapped in <a href={techniqueUrl("T0502")}>T0502 Evidentiary Standard Assessment</a>.</p>
+        </section>
+      )}
+
+      {t.absence_state_vocabulary && t.absence_state_vocabulary.length > 0 && (
+        <section class="block">
+          <h2>Absence states</h2>
+          <p class="prose" style="margin-bottom:10px">When evidence is not found, record which of these states applies. They are distinct findings, not synonyms.</p>
+          <p>{t.absence_state_vocabulary.map((s) => <span class="chip" style="margin:0 6px 6px 0">{s.replace(/_/g, " ")}</span>)}</p>
+        </section>
+      )}
+
+      {t.readiness_measures && t.readiness_measures.length > 0 && (
+        <section class="block">
+          <h2>Forensic readiness measures</h2>
+          <p class="prose" style="margin-bottom:12px">Steps a system owner can take before an incident so this technique has something to work with.</p>
+          <div class="tscroll">
+            <table class="dtable">
+              <thead><tr><th class="nowrap">ID</th><th>Measure</th><th>Relationship</th></tr></thead>
+              <tbody>
+                {t.readiness_measures.map((rm) => (
+                  <tr>
+                    <td class="nowrap"><a href={`${url("readiness")}#${rm.id}`}>{rm.id}</a></td>
+                    <td>{readinessById[rm.id]?.name ?? "—"}</td>
+                    <td style="text-transform:capitalize">{rm.relationship}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {relatedGaps.length > 0 && (
+        <section class="block">
+          <h2>Related open gaps</h2>
+          <p>{relatedGaps.map((g) => <a class="chip chip-gap" style="margin:0 6px 6px 0" href={`${url("gaps")}#${g.id}`}>{g.id} {g.name}</a>)}</p>
+        </section>
+      )}
+
+      <section class="block" id="references">
+        <h2>References</h2>
+        {refs.length > 0 ? (
+          <ol class="ref-list">
+            {refs.map((r) => (
+              <li>{r.text}{r.status === "verify" && <span class="pending">(citation pending verification)</span>}</li>
+            ))}
+          </ol>
+        ) : parent && parentRefCount > 0 ? (
+          <p class="callout stub">
+            No references are recorded on this sub-technique itself. The parent technique, <a href={`${techniqueUrl(parent.id)}#references`}>{parent.id} {parent.name}</a>, lists {parentRefCount} reference{parentRefCount > 1 ? "s" : ""} covering its method families. <a href={correctionUrl(t.id)}>Suggest which apply here</a>.
+          </p>
+        ) : (
+          <p class="callout stub">
+            No references recorded for this entry yet{t.maturity.base !== "Proposed" ? ", although it is graded above Proposed" : ""}. <a href={correctionUrl(t.id)}>Suggest a reference</a>.
+          </p>
+        )}
+      </section>
+
+      <nav class="pager" aria-label="Adjacent techniques">
+        {prev && <a href={techniqueUrl(prev.id)}><small>Previous</small>{prev.id} {prev.name}</a>}
+        {next && <a class="next" href={techniqueUrl(next.id)}><small>Next</small>{next.id} {next.name}</a>}
+      </nav>
+    </article>
+
+    <aside class="side" aria-label="Technique details">
+      <div class="panel">
+        <h2>Evidence classes</h2>
+        {whole ? (
+          <p style="font-size:.875rem">Ranges over all evidence in {phase.name.toLowerCase()} rather than a specific class.</p>
+        ) : (
+          <ul class="ec-list" style="font-size:.875rem">
+            {ecs.map((ec) => (
+              <li><span class="sw" style={`background:var(--v${rank(ec.id)})`}></span><a href={`${url("evidence")}#${ec.id}`}>{ec.id} {ec.name}</a></li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div class="panel">
+        <h2>Record</h2>
+        <dl>
+          <div><dt>Status</dt><dd style="text-transform:capitalize">{t.status}</dd></div>
+          {parent && siblings.length > 0 && (
+            <div>
+              <dt>Other sub-techniques of {parent.id}</dt>
+              <dd>{siblings.map((s) => <div><a href={techniqueUrl(s.id)}>{s.id} {s.name}</a></div>)}</dd>
+            </div>
+          )}
+          <div><dt>Case applications</dt><dd>None published in v0.1</dd></div>
+        </dl>
+      </div>
+      <div class="side-actions">
+        <a class="btn" href={correctionUrl(t.id)}>Suggest a correction</a>
+        <a class="btn btn-quiet" href={sourceUrl(t)}>View source data</a>
+      </div>
+    </aside>
   </div>
 </Base>

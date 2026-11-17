@@ -1,0 +1,21 @@
+---
+// The seven NIST AI RMF lifecycle stages in order, marked applicable / rarely / not mapped.
+// Pass a technique, or `level` to render a single example chip (glossary legend).
+import { lifecycleView, LIFECYCLE_TEXT, type Technique, type LifecycleLevel } from "../lib/afirm";
+interface Props { technique?: Technique; level?: LifecycleLevel; label?: string }
+const { technique, level, label } = Astro.props;
+
+const statusText: Record<LifecycleLevel, string> = {
+  applicable: "applicable",
+  rarely: "rarely applicable",
+  none: "not mapped",
+};
+const items = technique ? lifecycleView(technique) : [{ stage: label ?? "", level: level ?? "applicable" }];
+---
+<ul class="lc" aria-label={technique ? "AI lifecycle stages (NIST AI RMF)" : undefined}>
+  {items.map(({ stage, level }) => (
+    <li class={`lc-${level}`} title={level === "none" ? "Not mapped: the evidence this technique needs is generally not available in this stage." : LIFECYCLE_TEXT[level]}>
+      {stage}{level === "rarely" && <small> rarely</small>}<span class="visually-hidden">: {statusText[level]}</span>
+    </li>
+  ))}
+</ul>

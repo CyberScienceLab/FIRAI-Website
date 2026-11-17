@@ -1,0 +1,49 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { loadAfirmData, url, techniqueUrl, REPO, getPhase, gapPhases, gapRelated, isFrameworkWide } from "../../lib/afirm";
+
+const { gaps } = loadAfirmData();
+const label = "font-family:var(--sans);font-size:.875rem;color:var(--ink)";
+---
+<Base title="Open gaps" nav="gaps" description="Where AI forensic practice has no validated method yet, each with the criterion that would close it.">
+  <PageHead
+    crumbs={[{ label: "Matrix", href: url() }, { label: "Gaps" }]}
+    title="Open gaps"
+    lede="Places where no validated forensic method exists yet. FIRAI records them openly instead of filling the matrix with weak entries. Each gap states what would close it, so it doubles as a research agenda."
+  />
+  <div class="wrap section">
+    {gaps.map((g) => {
+      const related = gapRelated(g);
+      const hasRelated = related.techniques.length + related.readiness.length > 0;
+      return (
+        <article class="entry" id={g.id} style="border-left:4px solid #e2b9a4">
+          <div class="entry-head">
+            <span class="tid">{g.id}</span>
+            <h2 style="flex-basis:100%">{g.name}</h2>
+          </div>
+          <p class="meta" style="margin-top:6px">
+            <span>Where</span>
+            {isFrameworkWide(g) ? (
+              <span class="chip">Framework-wide</span>
+            ) : (
+              <>
+                {gapPhases(g).map((pid) => <a class="chip" href={`${url("techniques")}#${pid}`}>{pid} {getPhase(pid)?.name}</a>)}
+                <span style="margin-left:6px">{g.home}</span>
+              </>
+            )}
+          </p>
+          <p class="prose"><strong style={label}>Closed when</strong> {g.closure_criterion}</p>
+          {hasRelated && (
+            <p class="meta">
+              <span>Related</span>
+              {related.techniques.map((t) => <a class="chip" href={techniqueUrl(t.id)}>{t.id} {t.name}</a>)}
+              {related.readiness.map((r) => <a class="chip" href={`${url("readiness")}#${r.id}`}>{r.id} {r.name}</a>)}
+            </p>
+          )}
+        </article>
+      );
+    })}
+    <p class="callout" style="margin-top:24px">Working on one of these? Evidence that narrows or closes a gap is the most valuable contribution FIRAI can receive. <a href={`${REPO}/issues/new/choose`}>Open an issue on the data repository</a>.</p>
+  </div>
+</Base>

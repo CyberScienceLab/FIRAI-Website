@@ -1,0 +1,46 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { loadAfirmData, url, techniqueUrl, readinessSupports, readinessGaps, READINESS_TYPE_LABEL } from "../../lib/afirm";
+
+const { readiness } = loadAfirmData();
+---
+<Base title="Forensic readiness measures" nav="readiness" description="What an organization can put in place before an AI incident so that an investigation has evidence to work with.">
+  <PageHead
+    crumbs={[{ label: "Matrix", href: url() }, { label: "Readiness" }]}
+    title="Forensic readiness measures"
+    lede="What an organization can put in place before an incident so that an investigation has evidence to work with. Evidence that was never captured cannot be preserved afterwards."
+  />
+  <div class="wrap section">
+    {readiness.map((r) => {
+      const supports = readinessSupports(r);
+      const gaps = readinessGaps(r);
+      return (
+        <article class="entry" id={r.id}>
+          <div class="entry-head">
+            <span class="tid">{r.id}</span>
+            <h2 style="flex-basis:100%">{r.name}</h2>
+          </div>
+          {r.type && <p class="meta" style="margin-top:6px"><span class="chip">{READINESS_TYPE_LABEL[r.type] ?? r.type}</span></p>}
+          {r.description
+            ? <p class="prose">{r.description}</p>
+            : <p class="prose" style="color:var(--muted)">Description not yet written.</p>}
+          {supports.length > 0 && (
+            <p class="meta">
+              <span>Supports</span>
+              {supports.map(({ technique, relationship }) => (
+                <a class="chip" href={techniqueUrl(technique.id)} title={relationship}>{technique.id} {technique.name} <small style="color:var(--muted)">{relationship}</small></a>
+              ))}
+            </p>
+          )}
+          {gaps.length > 0 && (
+            <p class="meta">
+              <span>{/partial/i.test(r.description ?? "") ? "Partly addresses" : "Addresses"}</span>
+              {gaps.map((g) => <a class="chip chip-gap" href={`${url("gaps")}#${g.id}`}>{g.id} {g.name}</a>)}
+            </p>
+          )}
+        </article>
+      );
+    })}
+  </div>
+</Base>

@@ -73,6 +73,8 @@ export interface Technique {
   notes?: string | null;
   claim_profile?: ClaimProfile;
   references?: Reference[];
+  absence_state_vocabulary?: string[];
+  lifecycle_stages?: { stage: string; applicability: "applicable" | "rarely" }[];
   status: string;
 }
 
@@ -181,4 +183,203 @@ export function matrixCell(ecId: string, phaseId: string): Technique[] {
       t.phase === phaseId &&
       (t.evidence_classes.includes(ecId) || t.evidence_classes.includes(phaseId))
   );
+}
+
+// ---------------------------------------------------------------------------
+// Presentation helpers shared by the pages. These encode display rules only;
+// they never change what the data says.
+// ---------------------------------------------------------------------------
+
+export type Maturity = Technique["maturity"]["base"];
+export const MATURITY_LEVELS: Maturity[] = ["Established", "Demonstrated", "Proposed"];
+
+export const MATURITY_TEXT: Record<Maturity, string> = {
+  Established: "Long, verified track record. The mechanics are well tested.",
+  Demonstrated: "Shown in practice or research, but not yet independently validated for forensic use.",
+  Proposed: "Reasoned but unvalidated. The community is invited to test it. Ambiguous cases default here.",
+};
+
+export const ACCESS_TIERS = [
+  { code: "W", name: "White-box" },
+  { code: "G", name: "Grey-box" },
+  { code: "B", name: "Black-box" },
+] as const;
+
+const ACCESS_NA = "not applicable (produces the access determination or ranges over all components)";
+
+/** Site-relative URL for a page, with the trailing slash Astro's directory build uses. */
+export function url(path = ""): string {
+  const clean = path.replace(/^\/+|\/+$/g, "");
+  return clean ? `/${clean}/` : "/";
+}
+export const techniqueUrl = (id: string) => url(`techniques/${id}`);
+
+export const REPO = "https://github.com/CyberScienceLab/FIRAI-Data";
+export const correctionUrl = (id: string) =>
+  `${REPO}/issues/new?template=data-correction.yml&title=${encodeURIComponent(`[${id}] `)}`;
+export const sourceUrl = (t: Technique) => `${REPO}/blob/main/src/techniques/${t.phase}.yaml`;
+
+/** Phase-wide techniques list their phase ID instead of evidence-class IDs. */
+export function isWholePhase(t: Technique): boolean {
+  return t.evidence_classes.includes(t.phase);
+}
+
+/** Evidence classes a technique works on directly (empty for phase-wide techniques). */
+export function techniqueEcs(t: Technique): string[] {
+  return t.evidence_classes.filter((id) => id.startsWith("EC"));
+}
+
+export interface Footprint {
+  on: boolean[];
+  label: string;
+  count: string;
+}
+export function footprint(t: Technique): Footprint {
+  const { evidenceClasses } = loadAfirmData();
+  const whole = isWholePhase(t);
+  const ecs = techniqueEcs(t);
+  const on = evidenceClasses.map((ec) => whole || ecs.includes(ec.id));
+  const all = on.every(Boolean);
+  const label = all
+    ? "Evidence footprint: all seven evidence classes"
+    : "Evidence footprint: " +
+      evidenceClasses.filter((_, i) => on[i]).map((ec) => `${ec.id} ${ec.name}`).join(", ");
+  const count = whole ? "Whole phase" : `${on.filter(Boolean).length} of ${evidenceClasses.length} classes`;
+  return { on, label, count };
+}
+
+export interface AccessView {
+  on: boolean[];
+  label: string;
+  text: string;
+  data: string;
+}
+export function accessView(t: Technique): AccessView {
+  const codes = t.access_capability ?? [];
+  const on = ACCESS_TIERS.map((a) => codes.includes(a.code));
+  if (!codes.length) {
+    return { on, label: `Access: ${ACCESS_NA}`, text: "Not tier-specific", data: "none" };
+  }
+  const names = ACCESS_TIERS.filter((a) => codes.includes(a.code)).map((a) => a.name).join(", ");
+  return { on, label: `Access: ${names}`, text: names, data: codes.join(" ") };
+}
+
+/** Lower-cased text the matrix filter searches. */
+export function filterText(t: Technique): string {
+  return `${t.id} ${t.name} ${t.notes ?? t.description ?? ""}`.toLowerCase();
+}
+
+/** Top-level techniques of a phase, in data order. */
+export function phaseParents(phaseId: string): Technique[] {
+  return loadAfirmData().techniques.filter((t) => t.phase === phaseId && !t.sub_of);
+}
+
+/** Techniques (parents and their subs, in data order) that work directly on an evidence class in a phase. */
+export function ecPhaseTechniques(ecId: string, phaseId: string): Technique[] {
+  return loadAfirmData().techniques.filter(
+    (t) => t.phase === phaseId && !isWholePhase(t) && t.evidence_classes.includes(ecId)
+  );
+}
+
+export function wholePhaseTechniques(phaseId: string): Technique[] {
+  return loadAfirmData().techniques.filter((t) => t.phase === phaseId && isWholePhase(t));
+}
+
+/** Number of technique records (parents and subs) that list an evidence class. */
+export function ecTechniqueCount(ecId: string): number {
+  return loadAfirmData().techniques.filter((t) => t.evidence_classes.includes(ecId)).length;
+}
+
+/** Previous and next technique in data order, for the technique pager. */
+export function adjacent(id: string): { prev?: Technique; next?: Technique } {
+  const list = loadAfirmData().techniques;
+  const i = list.findIndex((t) => t.id === id);
+  return { prev: list[i - 1], next: list[i + 1] };
+}
+
+/** Phases a gap's `home` touches ("P02/P04 x EC03", "P02-P04"); empty when framework-wide. */
+export function gapPhases(g: Gap): string[] {
+  const ids = new Set<string>();
+  for (const [, a, b] of g.home.matchAll(/P0(\d)\s*-\s*P0(\d)/g)) {
+    for (let n = Number(a); n <= Number(b); n++) ids.add(`P0${n}`);
+  }
+  for (const [m] of g.home.matchAll(/P0\d/g)) ids.add(m);
+  return [...ids].sort();
+}
+export const isFrameworkWide = (g: Gap) => /framework-wide/i.test(g.home);
+
+const mentions = (text: string | null | undefined, id: string) =>
+  !!text && new RegExp(`\\b${id}\\b`).test(text);
+
+/** Techniques and readiness measures whose text names the gap. */
+export function gapRelated(g: Gap): { techniques: Technique[]; readiness: Readiness[] } {
+  const { techniques, readiness } = loadAfirmData();
+  return {
+    techniques: techniques.filter((t) => mentions(t.notes, g.id) || mentions(t.description, g.id)),
+    readiness: readiness.filter((r) => mentions(r.description, g.id)),
+  };
+}
+
+/** Gaps a readiness measure's description says it addresses. */
+export function readinessGaps(r: Readiness): Gap[] {
+  return loadAfirmData().gaps.filter((g) => mentions(r.description, g.id));
+}
+
+/** Techniques that link a readiness measure, with the stated relationship. */
+export function readinessSupports(r: Readiness): { technique: Technique; relationship: string }[] {
+  return loadAfirmData().techniques.flatMap((t) =>
+    (t.readiness_measures ?? [])
+      .filter((rm) => rm.id === r.id)
+      .map((rm) => ({ technique: t, relationship: rm.relationship }))
+  );
+}
+
+export const READINESS_TYPE_LABEL: Record<string, string> = {
+  strengthen: "Strengthens an existing control",
+  new: "Introduces a new control",
+};
+
+/** Splits notes/description into blocks: a blank line starts a block; a multi-line block is a list. */
+export function toBlocks(text?: string | null): string[][] {
+  if (!text) return [];
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => block.split("\n").map((l) => l.trim()).filter(Boolean))
+    .filter((lines) => lines.length > 0);
+}
+
+/** AI lifecycle stages, exactly as named in NIST AI 100-1 (AI RMF 1.0), Figure 3, in lifecycle order. */
+export const LIFECYCLE_STAGES = [
+  "Plan and Design",
+  "Collect and Process Data",
+  "Build and Use Model",
+  "Verify and Validate",
+  "Deploy and Use",
+  "Operate and Monitor",
+  "Use or Impacted by",
+] as const;
+
+export type LifecycleLevel = "applicable" | "rarely" | "none";
+
+/** Every NIST stage with this technique's applicability ("none" when the stage is not mapped). */
+export function lifecycleView(t: Technique): { stage: string; level: LifecycleLevel }[] {
+  const byStage = new Map((t.lifecycle_stages ?? []).map((s) => [s.stage, s.applicability]));
+  return LIFECYCLE_STAGES.map((stage) => ({ stage, level: byStage.get(stage) ?? "none" }));
+}
+
+export const LIFECYCLE_TEXT: Record<Exclude<LifecycleLevel, "none">, string> = {
+  applicable: "The evidence this technique needs can ordinarily be generated, retained or accessed in this stage.",
+  rarely: "The evidence may be available, but only under atypical retention, access or architectural conditions.",
+};
+
+/** Compact index for the header search box. */
+export function searchIndex() {
+  return loadAfirmData().techniques.map((t) => ({
+    id: t.id,
+    n: t.name,
+    p: t.phase,
+    m: t.maturity.base,
+    s: t.sub_of ?? "",
+    k: [t.notes, t.description].filter(Boolean).join(" ").slice(0, 400),
+  }));
 }

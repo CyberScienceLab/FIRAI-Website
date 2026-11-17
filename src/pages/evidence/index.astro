@@ -1,0 +1,47 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Mat from "../../components/Mat.astro";
+import { loadAfirmData, url, techniqueUrl, ecPhaseTechniques, wholePhaseTechniques } from "../../lib/afirm";
+
+const { phases, evidenceClasses } = loadAfirmData();
+const label = "font-family:var(--sans);font-size:.875rem;color:var(--ink)";
+---
+<Base title="Evidence classes" nav="evidence" description="The seven classes of AI evidence, ordered by how quickly they are lost, with the techniques that work on each.">
+  <PageHead
+    crumbs={[{ label: "Matrix", href: url() }, { label: "Evidence classes" }]}
+    title="Evidence classes"
+    lede="Seven classes of AI evidence, ordered by how quickly they are lost. Classical volatility asks what disappears when power is cut. AI systems add silent mutation: evidence that persists but whose as-at-incident state decays while the system keeps running."
+  />
+  <div class="wrap section">
+    {evidenceClasses.map((ec, i) => (
+      <article class="entry ec" id={ec.id} data-rank={String(i + 1)}>
+        <div class="entry-head">
+          <span class="tid">{ec.id}, volatility rank {i + 1} of {evidenceClasses.length}</span>
+          <h2 style="flex-basis:100%">{ec.name}</h2>
+        </div>
+        {ec.contents && <p class="prose"><strong style={label}>Includes</strong> {ec.contents}</p>}
+        {ec.volatility_driver && <p class="prose" style="margin-top:4px"><strong style={label}>Why it is lost</strong> {ec.volatility_driver}</p>}
+        <div class="ec-phases">
+          {phases.map((p) => {
+            const list = ecPhaseTechniques(ec.id, p.id);
+            return (
+              <div>
+                <h3>{p.name}</h3>
+                {list.length ? (
+                  <ul class="cell">
+                    {list.map((t) => (
+                      <li><a class={t.sub_of ? "sub" : undefined} href={techniqueUrl(t.id)}><Mat grade={t.maturity.base} dot titled={false} /><span>{t.name}</span></a></li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span class="cell-empty">{wholePhaseTechniques(p.id).length ? "Phase-wide techniques only" : "No technique"}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </article>
+    ))}
+  </div>
+</Base>

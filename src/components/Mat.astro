@@ -1,0 +1,9 @@
+---
+// Maturity badge (pill) or dot. Colour comes from the .mat-<grade> classes.
+import { MATURITY_TEXT, type Maturity } from "../lib/afirm";
+interface Props { grade: Maturity; dot?: boolean; large?: boolean; titled?: boolean }
+const { grade, dot = false, large = false, titled = true } = Astro.props;
+---
+{dot
+  ? <span class={`mdot mat-${grade}`} title={titled ? grade : undefined} aria-hidden="true"></span>
+  : <span class={`mat mat-${grade}${large ? " mat-lg" : ""}`} title={MATURITY_TEXT[grade]}>{grade}</span>}

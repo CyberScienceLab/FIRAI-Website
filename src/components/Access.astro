@@ -1,0 +1,11 @@
+---
+// W/G/B access icons. Pass a technique, or `only` for a single lit tier (legend use).
+import { ACCESS_TIERS, accessView, type Technique } from "../lib/afirm";
+interface Props { technique?: Technique; only?: "W" | "G" | "B" }
+const { technique, only } = Astro.props;
+const view = technique ? accessView(technique) : null;
+const on = view ? view.on : ACCESS_TIERS.map((a) => a.code === only);
+---
+{view
+  ? <span class="access" role="img" aria-label={view.label} title={view.label}>{ACCESS_TIERS.map((a, i) => <i class={on[i] ? "on" : undefined}>{a.code}</i>)}</span>
+  : <span class="access">{ACCESS_TIERS.map((a, i) => <i class={on[i] ? "on" : undefined}>{a.code}</i>)}</span>}

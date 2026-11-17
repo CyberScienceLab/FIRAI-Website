@@ -1,0 +1,11 @@
+---
+// Seven-cell evidence footprint, one cell per evidence class (EC01 left ... EC07 right).
+import { footprint, type Technique } from "../lib/afirm";
+interface Props { technique?: Technique; cells?: boolean[]; large?: boolean }
+const { technique, cells, large = false } = Astro.props;
+const fp = technique ? footprint(technique) : null;
+const on = fp ? fp.on : cells ?? [];
+---
+{fp
+  ? <span class={`fp${large ? " fp-lg" : ""}`} role="img" aria-label={fp.label} title={fp.label}>{on.map((x) => <i class={x ? "on" : undefined}></i>)}</span>
+  : <span class="fp">{on.map((x) => <i class={x ? "on" : undefined}></i>)}</span>}
