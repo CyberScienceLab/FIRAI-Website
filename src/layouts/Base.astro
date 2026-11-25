@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { searchIndex, DATA_REPO } from "../lib/firai";
+import { searchIndex, DATA_REPO, FIRAI_RELEASE } from "../lib/firai";
 
 interface Props { title: string; description?: string; section?: string }
 const { title, description = "FIRAI, the Forensic Investigation Reference for AI: an open knowledge base of techniques for post-incident forensic investigation of AI systems.", section } = Astro.props;
@@ -33,7 +33,7 @@ const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference f
   <a class="skip" href="#main">Skip to content</a>
   <div class="rfc">
     <div class="wrap">
-      <span><strong>FIRAI v0.1</strong> is a request for community comment.</span>
+      <span><strong>FIRAI v{FIRAI_RELEASE}</strong> is a request for community comment.</span>
       <span>Grades are deliberately conservative and open to challenge. <a href={`${DATA_REPO}/issues`}>Comment or correct an entry</a></span>
     </div>
   </div>
@@ -61,8 +61,8 @@ const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference f
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <h2>FIRAI v0.1</h2>
-        <p>An openly licensed knowledge base for post-incident forensic investigation of AI systems, maintained by the Cyber Science Lab, University of Guelph, Canada. Content is licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; tooling is MIT.</p>
+        <h2>FIRAI v{FIRAI_RELEASE}</h2>
+        <p>An openly licensed knowledge base for post-incident forensic investigation of AI systems, maintained by the Cyber Science Lab, University of Guelph, Canada. Content is licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and tooling is MIT.</p>
         <p style="margin-top:8px">Maturity grades summarize research and validation. They are not legal advice and not an admissibility determination.</p>
       </div>
       <div>

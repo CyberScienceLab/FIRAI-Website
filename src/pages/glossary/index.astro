@@ -2,16 +2,20 @@
 import Base from "../../layouts/Base.astro";
 import PageHead from "../../components/PageHead.astro";
 import Maturity from "../../components/Maturity.astro";
-import { loadData, MATURITY_MEANING, getTechnique } from "../../lib/firai";
-const { phases, evidenceClasses } = loadData();
+import Lifecycle from "../../components/Lifecycle.astro";
+import { loadData, getTechnique, LIFECYCLE_STAGES, LIFECYCLE_TEXT, DATA_REPO } from "../../lib/firai";
+const { phases, evidenceClasses, maturity } = loadData();
 const absence = getTechnique("T0104")?.absence_state_vocabulary ?? [];
 const toc = [
   { id: "maturity", label: "Maturity" }, { id: "access", label: "Access" },
   { id: "evidence-classes", label: "Evidence classes" }, { id: "phases", label: "Phases" },
+  { id: "lifecycle", label: "AI lifecycle stages" },
   { id: "readiness", label: "Readiness measures and gaps" }, { id: "absence", label: "Absence states" },
 ];
+const alignStyle = "margin-top:8px;font-family:var(--serif);font-size:.9375rem;line-height:1.6";
+const alignLabel = "display:block;font-family:var(--sans);font-size:.8125rem;color:var(--ink)";
 ---
-<Base title="Glossary" section="glossary" description="Definitions of the terms used across FIRAI: maturity, access, evidence classes, phases, readiness measures, gaps and absence states.">
+<Base title="Glossary" section="glossary" description="Definitions of the terms used across FIRAI: maturity, access, evidence classes, phases, lifecycle stages, readiness measures, gaps and absence states.">
   <PageHead title="Glossary" crumbs={[{ label: "Matrix", href: "/" }, { label: "Glossary" }]} lede="The terms used on every FIRAI page." />
   <div class="wrap two-col">
     <nav class="toc" aria-label="On this page"><ul>{toc.map((x) => <li><a href={`#${x.id}`}>{x.label}</a></li>)}</ul></nav>
@@ -19,11 +23,24 @@ const toc = [
       <section class="section" id="maturity">
         <h2 class="section-title">Maturity</h2>
         <div class="prose" style="margin-bottom:14px">
-          <p>A summary of research support and validation for the technique as a forensic method. FIRAI records research support, independent replication, forensic validation, tool verification and operational adoption separately; the grade summarizes them. It does not decide admissibility, which depends on the law and facts of a particular forum.</p>
+          <p>A summary of research support and validation for the technique as a forensic method. FIRAI records research support, independent replication, forensic validation, tool verification and operational adoption separately, and the grade summarizes them. It does not decide admissibility, which depends on the law and facts of a particular forum.</p>
           <p>Where a grade is ambiguous, the lower grade is used. The community argues upward with evidence, never the reverse.</p>
+          <p>A grade is never a legal conclusion. The scale is, however, deliberately aligned with the reliability factors courts apply to expert evidence, so that findings built on FIRAI are legible to courts. In the United States these are the <em>Daubert</em> factors. In Canada they are the reliability inquiry under <em>R v Mohan</em>, <em>R v J.-L.J.</em> and <em>White Burgess</em>. Each grade below shows how it lines up with both.</p>
         </div>
         <dl class="def-list">
-          {(["Established", "Demonstrated", "Proposed"] as const).map((m) => <div><dt><Maturity base={m} /></dt><dd>{MATURITY_MEANING[m]}</dd></div>)}
+          {maturity.map((m) => (
+            <div>
+              <dt><Maturity base={m.id} /></dt>
+              <dd>
+                <p>{m.meaning}</p>
+                <p style={alignStyle}><strong style={alignLabel}>United States (<em>Daubert</em>)</strong> {m.daubert_alignment}</p>
+                <p style={alignStyle}><strong style={alignLabel}>Canada (<em>Mohan</em>, <em>J.-L.J.</em>, <em>White Burgess</em>)</strong> {m.canada_alignment}</p>
+                {m.references && m.references.length > 0 && (
+                  <p style="margin-top:8px;font-size:.8125rem;color:var(--muted)">{m.references.map((r) => r.text).join(" · ")}</p>
+                )}
+              </dd>
+            </div>
+          ))}
         </dl>
       </section>
       <section class="section" id="access">
@@ -45,6 +62,21 @@ const toc = [
         <p class="prose" style="margin-bottom:14px">Classical forensic phase names, used as organizing homes for techniques. They are not mandatory serial gates: identification iterates, and urgent preservation never waits for it.</p>
         <dl class="def-list">{phases.map((p) => <div><dt><span class="tid">{p.id}</span>{p.name}</dt><dd>{p.scope}</dd></div>)}</dl>
       </section>
+      <section class="section" id="lifecycle">
+        <h2 class="section-title">AI lifecycle stages</h2>
+        <div class="prose" style="margin-bottom:14px">
+          <p>Each technique shows the stages of the AI lifecycle in which it applies. The stage names come from NIST AI 100-1, the <em>AI Risk Management Framework (AI RMF 1.0)</em>, Figure 3. NIST supplies the stages. Which technique applies at which stage is FIRAI's own mapping.</p>
+          <p>A stage is marked where the evidence a technique needs can exist and the technique can meaningfully operate. This describes structural applicability. It is not a prediction that the evidence will be available in a particular case. <a href={`${DATA_REPO}/blob/main/lifecycle-mapping.md`}>How the mapping was made</a>.</p>
+        </div>
+        <dl class="def-list">
+          <div><dt><Lifecycle level="applicable" label="Applicable" /></dt><dd>{LIFECYCLE_TEXT.applicable}</dd></div>
+          <div><dt><Lifecycle level="rarely" label="Rarely applicable" /></dt><dd>{LIFECYCLE_TEXT.rarely}</dd></div>
+          <div><dt><Lifecycle level="none" label="Not mapped" /></dt><dd>The evidence the technique needs is generally not available in this stage.</dd></div>
+        </dl>
+        <h3 style="margin:22px 0 10px;font-size:1rem">The seven stages, in lifecycle order</h3>
+        <ol class="ref-list" style="margin-bottom:14px">{LIFECYCLE_STAGES.map((s) => <li>{s}</li>)}</ol>
+        <p class="prose">FIRAI v0.1 covers technical evidence from the AI system itself. No technique is currently mapped to Plan and Design, which comes before there is a system to examine, or to Use or Impacted by, which covers the people and communities affected by the system.</p>
+      </section>
       <section class="section" id="readiness">
         <h2 class="section-title">Readiness measures and gaps</h2>
         <dl class="def-list">
@@ -56,7 +88,7 @@ const toc = [
       {absence.length > 0 && (
         <section class="section" id="absence">
           <h2 class="section-title">Absence states</h2>
-          <p class="prose" style="margin-bottom:14px">Defined in <a href="/techniques/T0104/">T0104 Evidence Source Inventory</a>. When evidence is not found, the record says which of these applies; for example, a provider not producing logs is a different finding from logs not existing.</p>
+          <p class="prose" style="margin-bottom:14px">Defined in <a href="/techniques/T0104/">T0104 Evidence Source Inventory</a>. When evidence is not found, the record says which of these applies. For example, a provider not producing logs is a different finding from logs not existing.</p>
           <p>{absence.map((s) => <span class="chip" style="margin:0 6px 6px 0">{s.replace(/_/g, " ")}</span>)}</p>
         </section>
       )}
