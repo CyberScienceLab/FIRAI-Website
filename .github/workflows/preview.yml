@@ -52,4 +52,5 @@ jobs:
           command: pages deploy dist --project-name=afirm-site --branch=${{ github.head_ref || 'manual-preview' }}
 
       - name: Show preview URL
-        run: echo "Preview: ${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Preview: ${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
