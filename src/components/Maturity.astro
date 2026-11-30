@@ -1,0 +1,6 @@
+---
+import { MATURITY_MEANING, type MaturityBase } from "../lib/firai";
+interface Props { base: MaturityBase; large?: boolean }
+const { base, large = false } = Astro.props;
+---
+<span class:list={["mat", `mat-${base}`, { "mat-lg": large }]} title={MATURITY_MEANING[base]}>{base}</span>

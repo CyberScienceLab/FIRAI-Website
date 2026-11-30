@@ -1,0 +1,12 @@
+---
+import { loadData, footprint, type Technique } from "../lib/firai";
+interface Props { t: Technique; large?: boolean }
+const { t, large = false } = Astro.props;
+const fp = footprint(t);
+const ecs = loadData().evidenceClasses;
+const label = fp.size === ecs.length ? "Evidence footprint: all seven evidence classes"
+  : `Evidence footprint: ${ecs.filter((e) => fp.has(e.id)).map((e) => `${e.id} ${e.name}`).join(", ")}`;
+---
+<span class:list={["fp", { "fp-lg": large }]} role="img" aria-label={label} title={label}>
+  {ecs.map((e) => <i class:list={{ on: fp.has(e.id) }}></i>)}
+</span>

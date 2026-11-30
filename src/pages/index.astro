@@ -1,143 +1,244 @@
 ---
 import Base from "../layouts/Base.astro";
-import PageHeader from "../components/PageHeader.astro";
-import { loadAfirmData, matrixCell, isFlagship } from "../lib/afirm";
+import TechCard from "../components/TechCard.astro";
+import Maturity from "../components/Maturity.astro";
+import {
+  loadData, parentsInPhase, matrixCell, phaseBands, gapsForPhase, isFrameworkWide,
+  footprint, getSubTechniques, MATURITY_MEANING, ACCESS_LABEL, DATA_REPO, type Technique,
+} from "../lib/firai";
 
-const { phases, evidenceClasses, counts } = loadAfirmData();
-
-// Rough MITRE ATT&CK/ATLAS-style stat strip. Phases map to their "tactics"
-// (matrix columns) and readiness measures map to their "mitigations" (the
-// defensive-posture layer). Case Applications (CS####) is a real class in
-// the taxonomy but has zero public entries in v0.1, so it's left out here
-// rather than shown as a 0 — add it back once there's at least one entry.
-const stats = [
-  { label: "Phases", value: phases.length },
-  { label: "Techniques", value: counts.techniques_total },
-  { label: "Readiness Measures", value: counts.readiness_measures },
-];
-
-// Maturity is color-coded directly on the technique name in the matrix
-// (instead of a separate badge) so grade reads at a glance across a wide
-// grid; the full word still appears on each technique's own page. See the
-// Glossary for what each grade means.
-const maturityColor: Record<string, string> = {
-  Established: "text-accent-600 hover:text-accent-700",
-  Demonstrated: "text-brand-700 hover:text-brand-800",
-  Proposed: "text-stone-500 hover:text-stone-600",
-};
-const maturityBg: Record<string, string> = {
-  Established: "bg-accent-600",
-  Demonstrated: "bg-brand-700",
-  Proposed: "bg-stone-500",
-};
+const { phases, evidenceClasses, techniques, readiness, gaps, counts } = loadData();
+const perEc = Object.fromEntries(evidenceClasses.map((e) => [e.id, techniques.filter((t) => footprint(t).has(e.id) && t.evidence_classes.includes(e.id)).length]));
+const frameworkGaps = gaps.filter(isFrameworkWide);
+const cellAttrs = (t: Technique) => ({
+  "data-access": t.access_capability.join(" ") || "none",
+  "data-maturity": t.maturity.base,
+  "data-text": `${t.id} ${t.name} ${t.notes ?? ""}`.toLowerCase(),
+});
+// In the grid, a sub-technique sits under its parent when both are in the
+// same cell; otherwise it stands alone.
+function cellItems(list: Technique[]) {
+  const ids = new Set(list.map((t) => t.id));
+  const out: { t: Technique; sub: boolean }[] = [];
+  for (const t of list) {
+    if (t.sub_of && ids.has(t.sub_of)) continue;
+    out.push({ t, sub: false });
+    for (const s of getSubTechniques(t.id)) if (ids.has(s.id)) out.push({ t: s, sub: true });
+  }
+  return out;
+}
 ---
-<Base title="Matrix" description="FIRAI — the Forensic Investigation Reference for AI.">
-  <PageHeader title="Forensic Investigation Reference for AI">
-    <div slot="aside" class="grid grid-cols-3 gap-x-10 gap-y-6">
-      {stats.map((s) => (
-        <div>
-          <p class="font-sans text-3xl font-bold text-white sm:text-4xl">{s.value}</p>
-          <p class="mt-1 font-sans text-xs font-bold uppercase tracking-wide text-slate-300">{s.label}</p>
+<Base title="FIRAI" section="matrix">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Forensic Investigation Reference for AI
+          <small>An open knowledge base of techniques for investigating what an AI system did, and why, after an incident.</small>
+        </h1>
+        <div class="prose">
+          <p>Each technique says what evidence it works on, what access it needs, how well validated it is, and, where written, what it does and does not establish. The order of the evidence classes is the order in which they disappear.</p>
         </div>
-      ))}
-    </div>
-  </PageHeader>
-
-  <div class="border-t border-slate-200 py-10 sm:py-14">
-    <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-      <p class="font-sans text-4xl font-bold tracking-tight text-brand-950 sm:text-5xl" aria-hidden="true">FIRAI</p>
-      <p class="prose-measure mx-auto mt-6 text-left text-[1.0625rem] leading-relaxed text-slate-800">
-        An openly licensed knowledge base for post-incident forensic investigation of AI systems. Rows
-        are FIRAI's seven AI evidence classes, ordered by asserted volatility (EC01 most volatile →
-        EC07 most stable). Columns are the five forensic phases.
-      </p>
-      <p class="mt-8 font-sans text-xs font-bold uppercase tracking-wide text-slate-500">Learn more</p>
-      <div class="mt-3 flex flex-wrap justify-center gap-4">
-        <a
-          class="rounded border-2 border-brand-950 px-3.5 py-1.5 font-sans text-xs font-bold uppercase tracking-wide text-brand-950 hover:bg-brand-950 hover:text-white"
-          href="/glossary/"
-        >Glossary</a>
-        <a
-          class="rounded border-2 border-brand-950 px-3.5 py-1.5 font-sans text-xs font-bold uppercase tracking-wide text-brand-950 hover:bg-brand-950 hover:text-white"
-          href="https://github.com/CyberScienceLab/FIRAI-Data/"
-        >Data (GitHub)</a>
+        <div class="hero-actions">
+          <a class="btn" href="#matrix">Explore the matrix</a>
+          <a class="btn btn-quiet" href="/about/">How FIRAI works</a>
+          <a class="btn btn-quiet" href={DATA_REPO}>Data on GitHub</a>
+        </div>
+        <p class="facts">
+          <a href="/techniques/"><b>{counts.techniques_parent}</b>techniques</a>
+          <a href="/techniques/"><b>{counts.techniques_sub}</b>sub-techniques</a>
+          <a href="#matrix"><b>{phases.length}</b>phases</a>
+          <a href="/readiness/"><b>{counts.readiness_measures}</b>readiness measures</a>
+          <a href="/gaps/"><b>{counts.gaps}</b>open gaps</a>
+        </p>
       </div>
-
-      <div class="mx-auto mt-10 max-w-md border-t border-slate-200"></div>
+      <div>
+        <div class="ladder-cap"><span>Evidence classes, lost first at the top</span><span>Techniques</span></div>
+        <ol class="ladder">
+          {evidenceClasses.map((e) => (
+            <li><a href={`/evidence/#${e.id}`}>
+              <span class="ecid">{e.id}</span>
+              <span class="ecn">{e.name}</span>
+              <span class="ecc">{perEc[e.id]}</span>
+            </a></li>
+          ))}
+        </ol>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8">
-    <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-800">
-      A technique renders in every evidence-class row it directly consumes or produces; techniques
-      that apply across an entire phase render in every row of that phase's column.
-    </p>
-
-    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 font-sans text-xs">
-      <span class="font-bold uppercase tracking-wide text-slate-500">Maturity:</span>
-      <span class={`font-bold ${maturityColor.Established}`}>Established</span>
-      <span class={`font-bold ${maturityColor.Demonstrated}`}>Demonstrated</span>
-      <span class={`font-bold ${maturityColor.Proposed}`}>Proposed</span>
-      <a class="text-slate-500 underline hover:text-accent-600" href="/glossary/#maturity">What do these mean? &rarr;</a>
+  <section class="wrap section" id="matrix" aria-labelledby="matrix-title">
+    <div class="matrix-head">
+      <div>
+        <h2 id="matrix-title">The matrix</h2>
+        <p>Techniques are grouped by the forensic phase they belong to. Switch to the evidence view to see which evidence classes each phase covers, and where it does not.</p>
+      </div>
     </div>
 
-    <div class="mt-8 border-t border-slate-200"></div>
+    <div class="toolbar" role="group" aria-label="Matrix view and filters">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="phase" aria-pressed="true">By phase</button>
+        <button type="button" data-view="grid" aria-pressed="false">By evidence class</button>
+      </div>
+      <div class="fgroup" role="group" aria-label="Filter by access">
+        <span>Access</span>
+        {(["W", "G", "B"] as const).map((a) => <button type="button" class="toggle" data-access-f={a} aria-pressed="false" title={ACCESS_LABEL[a]}>{ACCESS_LABEL[a]}</button>)}
+      </div>
+      <div class="fgroup" role="group" aria-label="Filter by maturity">
+        <span>Maturity</span>
+        {(["Established", "Demonstrated", "Proposed"] as const).map((m) => <button type="button" class="toggle" data-mat-f={m} aria-pressed="false"><span class={`mdot mat-${m}`} aria-hidden="true"></span>{m}</button>)}
+      </div>
+      <label class="visually-hidden" for="tfilter">Filter by text</label>
+      <input class="tfilter" id="tfilter" type="search" placeholder="Filter by name or ID" />
+      <span class="tcount" aria-live="polite"><span id="tcount">{counts.techniques_total}</span> of {counts.techniques_total} shown <button type="button" class="reset is-hidden" id="reset">Clear filters</button></span>
+    </div>
 
-    <div class="no-scrollbar mt-8 overflow-x-auto">
-      <table class="w-full border-collapse">
+    {frameworkGaps.length > 0 && (
+      <p style="margin-top:12px;font-size:.875rem;color:var(--muted)">
+        Framework-wide open gap:
+        {frameworkGaps.map((g) => <> <a class="chip chip-gap" href={`/gaps/#${g.id}`}>{g.id} {g.name}</a></>)}
+      </p>
+    )}
+
+    <div id="view-phase" class="phase-cols">
+      {phases.map((p) => {
+        const pg = gapsForPhase(p.id);
+        return (
+          <div class="pcol">
+            <div class="pcol-head">
+              <span class="pnum">{p.id}</span>
+              <h3><a href={`/techniques/#${p.id}`}>{p.name}</a></h3>
+              <p title={p.scope}>{p.scope}</p>
+            </div>
+            <ul class="tclist">
+              {parentsInPhase(p.id).map((t) => <TechCard t={t} />)}
+            </ul>
+            {pg.length > 0 && (
+              <div class="pcol-gaps">
+                <span>Open gaps touching this phase</span>
+                {pg.map((g) => <a class="chip chip-gap" href={`/gaps/#${g.id}`} title={g.name}>{g.id}</a>)}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+
+    <div id="view-grid" class="grid-wrap is-hidden">
+      <table class="egrid">
+        <caption class="visually-hidden">Techniques by evidence class (rows, most volatile first) and phase (columns)</caption>
         <thead>
           <tr>
-            <th class="border-b-2 border-brand-950 px-2 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
-              Evidence class
-            </th>
-            {phases.map((p) => (
-              <th class="border-b-2 border-brand-950 px-2 py-2 text-left font-sans text-xs font-bold uppercase tracking-wide text-brand-950">
-                {p.id}<br /><span class="font-normal normal-case tracking-normal text-slate-600">{p.name}</span>
-              </th>
-            ))}
+            <th scope="col">Evidence class</th>
+            {phases.map((p) => <th scope="col"><span class="pnum">{p.id}</span>{p.name}</th>)}
           </tr>
         </thead>
         <tbody>
-          {evidenceClasses.map((ec) => (
-            <tr class="border-b border-slate-200">
-              <td class="px-2 py-2 align-top">
-                <span class="font-sans text-sm font-bold text-brand-950">{ec.id}</span><br />
-                <span class="text-xs text-slate-600">{ec.name}</span>
-              </td>
+          <tr class="band">
+            <th scope="row">Whole phase<span class="tid">Ranges over every class</span></th>
+            {phases.map((p) => {
+              const items = cellItems(phaseBands(p.id));
+              return <td>{items.length ? (
+                <ul class="cell">{items.map(({ t, sub }) => (
+                  <li {...cellAttrs(t)}><a class:list={{ sub }} href={`/techniques/${t.id}/`}><span class={`mdot mat-${t.maturity.base}`} aria-hidden="true"></span><span>{t.name}<span class="visually-hidden">, {t.id}, {t.maturity.base}</span></span></a></li>
+                ))}</ul>
+              ) : <span class="cell-empty" aria-label="None">·</span>}</td>;
+            })}
+          </tr>
+          {evidenceClasses.map((e) => (
+            <tr data-ec={e.id}>
+              <th scope="row"><a href={`/evidence/#${e.id}`} style="color:inherit;text-decoration:none">{e.name}</a><span class="tid">{e.id}</span></th>
               {phases.map((p) => {
-                const cell = matrixCell(ec.id, p.id);
-                return (
-                  <td class="px-2 py-2 align-top">
-                    {cell.length === 0 ? (
-                      <span class="text-xs text-slate-400">—</span>
-                    ) : (
-                      <ul class="divide-y divide-slate-200">
-                        {cell.map((t) => (
-                          <li class="flex items-start gap-1.5 py-1 first:pt-0 last:pb-0">
-                            <span class={`mt-[5px] h-1.5 w-1.5 shrink-0 ${maturityBg[t.maturity.base]}`} aria-hidden="true"></span>
-                            <span class="group relative inline-block">
-                              <a
-                                class={`link-arrow font-sans text-xs ${maturityColor[t.maturity.base]} ${isFlagship(t) ? "font-bold" : ""}`}
-                                href={`/techniques/${t.id}/`}
-                              >{t.name}</a>
-                              <span
-                                role="tooltip"
-                                class="pointer-events-none absolute left-0 top-full z-20 mt-1 whitespace-nowrap rounded bg-brand-950 px-2 py-1 font-sans text-xs text-white opacity-0 invisible transition-opacity duration-150 group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible"
-                              >
-                                {t.id} &middot; {t.maturity.base}
-                              </span>
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </td>
-                );
+                const items = cellItems(matrixCell(e.id, p.id));
+                return <td>{items.length ? (
+                  <ul class="cell">{items.map(({ t, sub }) => (
+                    <li {...cellAttrs(t)}><a class:list={{ sub }} href={`/techniques/${t.id}/`}><span class={`mdot mat-${t.maturity.base}`} aria-hidden="true"></span><span>{t.name}<span class="visually-hidden">, {t.id}, {t.maturity.base}</span></span></a></li>
+                  ))}</ul>
+                ) : <span class="cell-empty" aria-label="No technique">·</span>}</td>;
               })}
             </tr>
           ))}
         </tbody>
       </table>
     </div>
-  </div>
+
+    <div class="legend">
+      <div class="panel">
+        <h3>Maturity</h3>
+        <dl>
+          {(["Established", "Demonstrated", "Proposed"] as const).map((m) => (
+            <div><dt><Maturity base={m} /></dt><dd>{MATURITY_MEANING[m]}</dd></div>
+          ))}
+        </dl>
+      </div>
+      <div class="panel">
+        <h3>Access</h3>
+        <dl>
+          <div><dt><span class="access"><i class="on">W</i><i>G</i><i>B</i></span> White-box</dt><dd>Internals reachable: weights, infrastructure, server-side logs.</dd></div>
+          <div><dt><span class="access"><i>W</i><i class="on">G</i><i>B</i></span> Grey-box</dt><dd>Partial: some logs, elevated API or telemetry.</dd></div>
+          <div><dt><span class="access"><i>W</i><i>G</i><i class="on">B</i></span> Black-box</dt><dd>Interface only: inputs and outputs. Access describes reach, not claim strength.</dd></div>
+        </dl>
+      </div>
+      <div class="panel">
+        <h3>Evidence footprint</h3>
+        <dl>
+          <div><dt><span class="fp"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span></dt><dd>Seven cells, one per evidence class, from most volatile (left) to most stable (right). A lit cell means the technique works on that class.</dd></div>
+          <div><dt><span class="fp"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span> Whole phase</dt><dd>Ranges over all evidence in the phase rather than a specific class.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+  (() => {
+    const state = { access: new Set(), mat: new Set(), q: "" };
+    const views = { phase: document.getElementById("view-phase"), grid: document.getElementById("view-grid") };
+    const total = document.querySelectorAll("#view-phase .tc, #view-phase .sub").length;
+    const countEl = document.getElementById("tcount"), resetEl = document.getElementById("reset");
+    const match = (el) => {
+      const acc = el.dataset.access.split(" ");
+      if (state.access.size && ![...state.access].some((a) => acc.includes(a))) return false;
+      if (state.mat.size && !state.mat.has(el.dataset.maturity)) return false;
+      if (state.q && !el.dataset.text.includes(state.q)) return false;
+      return true;
+    };
+    function apply() {
+      const active = state.access.size || state.mat.size || state.q;
+      let shown = 0;
+      document.querySelectorAll("#view-phase .tc").forEach((card) => {
+        const subs = [...card.querySelectorAll(".sub")];
+        let subHit = 0;
+        subs.forEach((s) => { const ok = match(s); s.classList.toggle("is-hidden", !!active && !ok); if (ok) subHit++; });
+        const self = match(card);
+        card.classList.toggle("is-hidden", !self && !subHit);
+        const d = card.querySelector("details");
+        if (d && active) d.open = subHit > 0;
+        shown += (self ? 1 : 0) + (active ? subHit : subs.length);
+      });
+      document.querySelectorAll("#view-grid .cell li").forEach((li) => li.classList.toggle("is-hidden", !match(li)));
+      countEl.textContent = active ? shown : total;
+      resetEl.classList.toggle("is-hidden", !active);
+    }
+    document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      for (const [k, el] of Object.entries(views)) el.classList.toggle("is-hidden", k !== b.dataset.view);
+      try { localStorage.setItem("firai-view", b.dataset.view); } catch (e) {}
+    }));
+    const bindToggle = (sel, set, key) => document.querySelectorAll(sel).forEach((b) => b.addEventListener("click", () => {
+      const v = b.dataset[key];
+      set.has(v) ? set.delete(v) : set.add(v);
+      b.setAttribute("aria-pressed", String(set.has(v)));
+      apply();
+    }));
+    bindToggle("[data-access-f]", state.access, "accessF");
+    bindToggle("[data-mat-f]", state.mat, "matF");
+    const tf = document.getElementById("tfilter");
+    tf.addEventListener("input", () => { state.q = tf.value.trim().toLowerCase(); apply(); });
+    resetEl.addEventListener("click", () => {
+      state.access.clear(); state.mat.clear(); state.q = ""; tf.value = "";
+      document.querySelectorAll(".toggle").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      apply();
+    });
+    try { const v = localStorage.getItem("firai-view"); if (v === "grid") document.querySelector('[data-view="grid"]').click(); } catch (e) {}
+  })();
+  </script>
 </Base>

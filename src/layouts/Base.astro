@@ -1,36 +1,141 @@
 ---
 import "../styles/global.css";
+import { searchIndex, DATA_REPO, FIRAI_RELEASE } from "../lib/firai";
 
-interface Props {
-  title: string;
-  description?: string;
-}
-const { title, description = "FIRAI — Forensic Investigation Reference for AI" } = Astro.props;
+interface Props { title: string; description?: string; section?: string }
+const { title, description = "FIRAI, the Forensic Investigation Reference for AI: an open knowledge base of techniques for post-incident forensic investigation of AI systems.", section } = Astro.props;
+const nav = [
+  { href: "/", label: "Matrix", key: "matrix" },
+  { href: "/techniques/", label: "Techniques", key: "techniques" },
+  { href: "/evidence/", label: "Evidence classes", key: "evidence" },
+  { href: "/readiness/", label: "Readiness", key: "readiness" },
+  { href: "/gaps/", label: "Gaps", key: "gaps" },
+  { href: "/glossary/", label: "Glossary", key: "glossary" },
+  { href: "/about/", label: "About", key: "about" },
+];
+const idx = JSON.stringify(searchIndex());
+const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference for AI" : `${title} | FIRAI`;
 ---
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content={description} />
-  <title>{title} · FIRAI</title>
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  <title>{fullTitle}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
-<body class="bg-white text-slate-700">
-  <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-      <a class="font-sans text-lg font-bold tracking-tight text-brand-950 focus-visible:outline-accent-500" href="/">FIRAI</a>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="rfc">
+    <div class="wrap">
+      <span><strong>FIRAI v{FIRAI_RELEASE}</strong> is a request for community comment.</span>
+      <span>Grades are deliberately conservative and open to challenge. <a href={`${DATA_REPO}/issues`}>Comment or correct an entry</a></span>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><b>FIRAI</b><span>Forensic Investigation Reference for AI</span></a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="nav" id="site-nav" aria-label="Main">
+        {nav.map((n) => <a href={n.href} aria-current={section === n.key ? "page" : undefined}>{n.label}</a>)}
+      </nav>
+      <div class="search" role="search">
+        <label class="visually-hidden" for="site-search">Search techniques</label>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+        <input id="site-search" type="search" placeholder="Search techniques" autocomplete="off" aria-controls="search-results" aria-expanded="false" />
+        <kbd aria-hidden="true">/</kbd>
+        <div class="search-results" id="search-results" role="listbox"></div>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <slot />
   </main>
 
-  <footer class="border-t-4 border-accent-600 bg-brand-950">
-    <div class="mx-auto max-w-7xl px-4 py-10 text-center font-sans text-sm text-slate-400 sm:px-6 lg:px-8">
-      FIRAI v0.1 — Request for Community Comment. Content licensed <a class="text-accent-300 hover:text-white focus-visible:outline-accent-500" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Not legal advice; not an admissibility determination.
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <h2>FIRAI v{FIRAI_RELEASE}</h2>
+        <p>An openly licensed knowledge base for post-incident forensic investigation of AI systems, maintained by the Cyber Science Lab, University of Guelph, Canada. Content is licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and tooling is MIT.</p>
+        <p style="margin-top:8px">Maturity grades summarize research and validation. They are not legal advice and not an admissibility determination.</p>
+      </div>
+      <div>
+        <h2>Reference</h2>
+        <ul>
+          <li><a href="/techniques/">All techniques</a></li>
+          <li><a href="/evidence/">Evidence classes</a></li>
+          <li><a href="/readiness/">Readiness measures</a></li>
+          <li><a href="/gaps/">Open gaps</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Contribute</h2>
+        <ul>
+          <li><a href={DATA_REPO}>Data on GitHub</a></li>
+          <li><a href={`${DATA_REPO}/blob/main/CONTRIBUTING.md`}>Contribution principles</a></li>
+          <li><a href={`${DATA_REPO}/issues/new/choose`}>Propose a technique</a></li>
+          <li><a href="/about/#cite">How to cite</a></li>
+        </ul>
+      </div>
     </div>
   </footer>
+
+  <script is:inline type="application/json" id="firai-index" set:html={idx}></script>
+  <script is:inline>
+  (() => {
+    const btn = document.querySelector(".menu-btn"), nav = document.getElementById("site-nav");
+    btn?.addEventListener("click", () => {
+      const open = nav.classList.toggle("open");
+      btn.setAttribute("aria-expanded", String(open));
+    });
+
+    const data = JSON.parse(document.getElementById("firai-index").textContent);
+    const input = document.getElementById("site-search"), box = document.getElementById("search-results");
+    let sel = -1;
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    function render(q) {
+      q = q.trim().toLowerCase();
+      if (!q) { box.classList.remove("open"); input.setAttribute("aria-expanded", "false"); return; }
+      const terms = q.split(/\s+/);
+      const scored = data.map((t) => {
+        const name = t.n.toLowerCase(), id = t.id.toLowerCase(), body = t.k.toLowerCase();
+        let s = 0;
+        for (const w of terms) {
+          if (id.startsWith(w)) s += 6; else if (name.includes(w)) s += 3; else if (body.includes(w)) s += 1; else return null;
+        }
+        return { t, s };
+      }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 10);
+      sel = -1;
+      box.innerHTML = scored.length
+        ? scored.map(({ t }) => `<a role="option" href="/techniques/${t.id}/"><span class="rid">${t.id}</span><span class="rname">${esc(t.n)}</span></a>`).join("")
+        : `<div class="empty">No technique matches "${esc(q)}". Try a phase name, an ID such as T0402, or a word like replay.</div>`;
+      box.classList.add("open");
+      input.setAttribute("aria-expanded", "true");
+    }
+    input.addEventListener("input", () => render(input.value));
+    input.addEventListener("keydown", (e) => {
+      const items = [...box.querySelectorAll("a")];
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!items.length) return;
+        sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items.forEach((a, i) => a.setAttribute("aria-selected", String(i === sel)));
+      } else if (e.key === "Enter") {
+        const target = items[sel] || items[0];
+        if (target) location.href = target.href;
+      } else if (e.key === "Escape") { input.value = ""; render(""); input.blur(); }
+    });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".search")) box.classList.remove("open"); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); }
+    });
+  })();
+  </script>
 </body>
 </html>

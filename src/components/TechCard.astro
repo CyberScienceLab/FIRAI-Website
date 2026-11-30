@@ -1,0 +1,37 @@
+---
+import Footprint from "./Footprint.astro";
+import Access from "./Access.astro";
+import Maturity from "./Maturity.astro";
+import { getSubTechniques, isPhaseBand, type Technique } from "../lib/firai";
+interface Props { t: Technique }
+const { t } = Astro.props;
+const subs = getSubTechniques(t.id);
+const attrs = (x: Technique) => ({
+  "data-access": x.access_capability.join(" ") || "none",
+  "data-maturity": x.maturity.base,
+  "data-text": `${x.id} ${x.name} ${x.notes ?? ""}`.toLowerCase(),
+});
+---
+<li class="tc" {...attrs(t)}>
+  <div class="tc-top"><span class="tid">{t.id}</span><Maturity base={t.maturity.base} /></div>
+  <a class="tc-name" href={`/techniques/${t.id}/`}>{t.name}</a>
+  <div class="tc-meta">
+    <Footprint t={t} />
+    {isPhaseBand(t) ? <span class="tc-band">Whole phase</span> : <Access list={t.access_capability} />}
+  </div>
+  {subs.length > 0 && (
+    <details>
+      <summary>{subs.length} sub-technique{subs.length > 1 ? "s" : ""}</summary>
+      <ul class="subs">
+        {subs.map((s) => (
+          <li class="sub" {...attrs(s)}>
+            <a href={`/techniques/${s.id}/`}>
+              <span class={`mdot mat-${s.maturity.base}`} title={s.maturity.base} aria-hidden="true"></span>
+              <span><span class="tid">{s.id}</span>{s.name}<span class="visually-hidden">, {s.maturity.base}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )}
+</li>

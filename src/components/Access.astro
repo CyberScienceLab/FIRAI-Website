@@ -1,0 +1,10 @@
+---
+import { ACCESS_LABEL, type Access } from "../lib/firai";
+interface Props { list: Access[] }
+const { list } = Astro.props;
+const all: Access[] = ["W", "G", "B"];
+const label = list.length ? `Access: ${list.map((a) => ACCESS_LABEL[a]).join(", ")}` : "Access: not applicable (produces the access determination or ranges over all components)";
+---
+<span class="access" role="img" aria-label={label} title={label}>
+  {all.map((a) => <i class:list={{ on: list.includes(a) }}>{a}</i>)}
+</span>
