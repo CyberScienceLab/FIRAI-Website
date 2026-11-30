@@ -1,8 +1,8 @@
 name: preview
 
-# Builds every PR and deploys it to Cloudflare Pages as a preview URL,
-# commented onto the PR by cloudflare/pages-action. Production deploys stay
-# on GitHub Pages via deploy.yml — this workflow never touches main.
+# Builds every PR and deploys it to Cloudflare Pages as a preview URL, shown
+# in the run's summary. Production deploys stay on GitHub Pages via
+# deploy.yml — this workflow never touches main.
 on:
   pull_request:
     branches: [main]
@@ -28,10 +28,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # cloudflare/pages-action shells out to wrangler, which delegates
-          # to this project's local wrangler@4.x (package.json) — wrangler v4
-          # requires Node >=22, so this must stay >=22 even though the rest
-          # of the site's tooling is fine on 20.
+          # cloudflare/wrangler-action uses this project's local wrangler@4.x
+          # (package.json); wrangler v4 requires Node >=22.
           node-version: 22
           cache: npm
 
@@ -42,17 +40,17 @@ jobs:
         run: npm run build
 
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: afirm-site
-          directory: dist
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
-          # Without this, the action can resolve an empty branch name, which
-          # Cloudflare Pages treats as the production branch — deploying a PR
-          # straight to production instead of creating a preview. Pinning it
-          # to the PR's actual head branch guarantees a preview deploy; a
-          # manual workflow_dispatch run (no head_ref) falls back to a fixed
-          # non-production alias so it always previews too.
-          branch: ${{ github.head_ref || 'manual-preview' }}
+          # Always pass an explicit branch: an empty one would make Cloudflare
+          # treat the upload as a production deploy. PRs use their own branch;
+          # a manual run uses a fixed non-production alias.
+          command: pages deploy dist --project-name=afirm-site --branch=${{ github.head_ref || 'manual-preview' }}
+
+      - name: Show preview URL
+        run: |
+          echo "Preview: ${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"

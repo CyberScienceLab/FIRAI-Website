@@ -325,11 +325,11 @@ a.chip-gap:hover { border-color: #7a3416; color: #5a2510; }
 .side .ec-list .sw { width: 8px; height: 8px; border-radius: 2px; }
 .side-actions { display: grid; gap: 8px; }
 .side-actions .btn { justify-content: center; }
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 40px; }
-.pager a { display: block; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); text-decoration: none; color: var(--ink); }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; }
+.pager a { display: block; max-width: 48%; padding: 7px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); text-decoration: none; color: var(--ink); font-size: 0.875rem; line-height: 1.35; }
 .pager a:hover { border-color: var(--ink); }
-.pager small { display: block; color: var(--muted); font-size: 0.8125rem; margin-bottom: 2px; }
-.pager .next { text-align: right; grid-column: 2; }
+.pager small { display: block; color: var(--muted); font-size: 0.75rem; }
+.pager .next { text-align: right; margin-left: auto; }
 
 /* ---------------------------------------------------------------- list pages */
 .entry { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: 18px 20px; }
@@ -373,6 +373,19 @@ pre.cite { white-space: pre-wrap; background: var(--panel); border: 1px solid va
 .tscroll .dtable { min-width: 520px; }
 @media (max-width: 600px) {
   .dtable th, .dtable td { padding: 8px 9px; }
-  .pager { grid-template-columns: 1fr; }
-  .pager .next { grid-column: 1; text-align: left; }
+  .pager { flex-direction: column; align-items: flex-start; }
+  .pager a { max-width: 100%; }
+  .pager .next { margin-left: 0; text-align: left; }
 }
+
+/* AI lifecycle stages (NIST AI RMF): solid = applicable, dashed = rarely, faint = not mapped */
+.lc{flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;display:flex}
+.lc li{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:#a3afbc;align-items:center;gap:4px;padding:4px 9px;font-size:.8125rem;line-height:1.2;display:inline-flex}
+.lc li.lc-applicable{background:var(--ink);border-color:var(--ink);color:#fff}
+.lc li.lc-rarely{color:var(--ink-2);border:1px dashed #8696a7}
+.lc li small{color:var(--muted);font-size:.6875rem}
+.th-facts .lc-fact{flex-basis:100%}
+
+/* All-techniques table: ID column shrinks to its content; sub-techniques indent at the name */
+.dtable .id-col{width:1%}
+.dtable td.sub-row{padding-left:30px}

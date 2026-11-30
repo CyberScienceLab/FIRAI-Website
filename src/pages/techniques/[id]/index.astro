@@ -4,6 +4,7 @@ import PageHead from "../../../components/PageHead.astro";
 import Footprint from "../../../components/Footprint.astro";
 import Access from "../../../components/Access.astro";
 import Maturity from "../../../components/Maturity.astro";
+import Lifecycle from "../../../components/Lifecycle.astro";
 import {
   loadData, getSubTechniques, getPhase, getEvidenceClass, getReadiness, footprint, isPhaseBand,
   hasClaimProfile, neighbours, sourceFile, correctionUrl, toBlocks, mentions,
@@ -71,6 +72,12 @@ const desc = (t.description ?? t.notes ?? "").replace(/\s+/g, " ").slice(0, 155)
         <dt>Evidence footprint</dt>
         <dd><Footprint t={t} large /><span>{band ? "Whole phase" : `${fp.size} of ${evidenceClasses.length} classes`}</span></dd>
       </div>
+      {t.lifecycle_stages && t.lifecycle_stages.length > 0 && (
+        <div class="lc-fact">
+          <dt>AI lifecycle stages (<a href="/glossary/#lifecycle">NIST AI RMF</a>)</dt>
+          <dd><Lifecycle t={t} /></dd>
+        </div>
+      )}
     </dl>
   </PageHead>
 

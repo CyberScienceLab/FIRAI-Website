@@ -20,12 +20,12 @@ const { phases, counts } = loadData();
           <h2 class="section-title">{p.id} {p.name}</h2>
           <p class="prose" style="margin-bottom:14px">{p.scope}</p>
           <div class="tscroll"><table class="dtable">
-            <thead><tr><th class="nowrap">ID</th><th>Technique</th><th>Maturity</th><th>Access</th><th>Evidence</th></tr></thead>
+            <thead><tr><th class="nowrap id-col">ID</th><th>Technique</th><th>Maturity</th><th>Access</th><th>Evidence</th></tr></thead>
             <tbody>
               {parentsInPhase(p.id).flatMap((t) => [t, ...getSubTechniques(t.id)]).map((t) => (
                 <tr>
-                  <td class="nowrap" style={t.sub_of ? "padding-left:24px" : ""}><a href={`/techniques/${t.id}/`}>{t.id}</a></td>
-                  <td><a href={`/techniques/${t.id}/`} style="color:var(--ink)">{t.name}</a>{hasClaimProfile(t) && <span class="chip" style="margin-left:8px;font-size:.6875rem;padding:2px 7px">Full profile</span>}</td>
+                  <td class="nowrap"><a href={`/techniques/${t.id}/`}>{t.id}</a></td>
+                  <td class={t.sub_of ? "sub-row" : undefined}><a href={`/techniques/${t.id}/`} style="color:var(--ink)">{t.name}</a>{hasClaimProfile(t) && <span class="chip" style="margin-left:8px;font-size:.6875rem;padding:2px 7px">Full profile</span>}</td>
                   <td><Maturity base={t.maturity.base} /></td>
                   <td><Access list={t.access_capability} /></td>
                   <td><Footprint t={t} /></td>

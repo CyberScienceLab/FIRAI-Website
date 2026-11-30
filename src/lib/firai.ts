@@ -12,6 +12,13 @@ import yaml from "js-yaml";
 const DATA_ROOT = path.resolve(process.cwd(), "firai-data", "src");
 export const DATA_REPO = "https://github.com/CyberScienceLab/FIRAI-Data";
 
+// Release version: firai-data/VERSION is the single source (MAJOR.MINOR.PATCH).
+// FIRAI_RELEASE is the short form shown in the UI, e.g. "0.1".
+export const FIRAI_VERSION = fs
+  .readFileSync(path.resolve(process.cwd(), "firai-data", "VERSION"), "utf-8")
+  .trim();
+export const FIRAI_RELEASE = FIRAI_VERSION.split(".").slice(0, 2).join(".");
+
 export type Access = "W" | "G" | "B";
 export type MaturityBase = "Established" | "Demonstrated" | "Proposed";
 
@@ -34,14 +41,20 @@ export interface Technique {
   readiness_measures?: ReadinessLink[];
   description?: string | null; notes?: string | null;
   claim_profile?: ClaimProfile; references?: Reference[];
-  lifecycle_stages?: string[]; classical_ancestry?: string | null;
+  lifecycle_stages?: LifecycleEntry[]; classical_ancestry?: string | null;
   absence_state_vocabulary?: string[];
   status: string;
+}
+export interface LifecycleEntry { stage: string; applicability: "applicable" | "rarely" }
+export interface MaturityGrade {
+  id: MaturityBase; order: number; meaning: string;
+  daubert_alignment: string; canada_alignment: string; references?: Reference[];
 }
 export interface Readiness { id: string; name: string; type?: string; description?: string }
 export interface Gap { id: string; name: string; home: string; closure_criterion: string; status?: string }
 
 export interface FiraiData {
+  maturity: MaturityGrade[];
   phases: Phase[]; evidenceClasses: EvidenceClass[]; techniques: Technique[];
   readiness: Readiness[]; gaps: Gap[];
   counts: { techniques_total: number; techniques_parent: number; techniques_sub: number;
@@ -66,13 +79,14 @@ export function loadData(): FiraiData {
   if (!fs.existsSync(DATA_ROOT)) {
     throw new Error(`firai-data submodule not found at ${DATA_ROOT}. Run: git submodule update --init --recursive`);
   }
+  const maturity = loadYaml<MaturityGrade[]>("maturity.yaml").sort((a, b) => a.order - b.order);
   const phases = loadYaml<Phase[]>("phases.yaml").sort((a, b) => a.order - b.order);
   const evidenceClasses = loadYaml<EvidenceClass[]>("evidence-classes.yaml").sort((a, b) => a.volatility_rank - b.volatility_rank);
   const techniques = loadAll<Technique>("techniques/*.yaml");
   const readiness = loadAll<Readiness>("readiness/*.yaml");
   const gaps = loadAll<Gap>("gaps/*.yaml");
   cached = {
-    phases, evidenceClasses, techniques, readiness, gaps,
+    maturity, phases, evidenceClasses, techniques, readiness, gaps,
     counts: {
       techniques_total: techniques.length,
       techniques_parent: techniques.filter((t) => !t.sub_of).length,
@@ -171,10 +185,26 @@ export const correctionUrl = (subject: string) =>
 
 // ---------------------------------------------------------------- display
 export const ACCESS_LABEL: Record<Access, string> = { W: "White-box", G: "Grey-box", B: "Black-box" };
-export const MATURITY_MEANING: Record<MaturityBase, string> = {
-  Established: "Long, verified track record; mechanics are well tested.",
-  Demonstrated: "Shown in practice or research; not yet independently validated for forensic use.",
-  Proposed: "Reasoned but unvalidated; the community is invited to test it. Ambiguous cases default here.",
+// The maturity scale's wording lives in firai-data/src/maturity.yaml, not in
+// the site: grade meanings are read from there.
+export const MATURITY_MEANING = Object.fromEntries(
+  loadData().maturity.map((m) => [m.id, m.meaning])
+) as Record<MaturityBase, string>;
+
+// AI lifecycle stages, exactly as named in NIST AI 100-1 (AI RMF 1.0), Figure 3.
+export const LIFECYCLE_STAGES = [
+  "Plan and Design", "Collect and Process Data", "Build and Use Model", "Verify and Validate",
+  "Deploy and Use", "Operate and Monitor", "Use or Impacted by",
+] as const;
+export type LifecycleLevel = "applicable" | "rarely" | "none";
+/** Every NIST stage with this technique's applicability ("none" when not mapped). */
+export function lifecycleView(t: Technique): { stage: string; level: LifecycleLevel }[] {
+  const byStage = new Map((t.lifecycle_stages ?? []).map((s) => [s.stage, s.applicability]));
+  return LIFECYCLE_STAGES.map((stage) => ({ stage, level: byStage.get(stage) ?? "none" }));
+}
+export const LIFECYCLE_TEXT: Record<Exclude<LifecycleLevel, "none">, string> = {
+  applicable: "The evidence this technique needs can ordinarily be generated, retained or accessed in this stage.",
+  rarely: "The evidence may be available, but only under atypical retention, access or architectural conditions.",
 };
 
 // Text blocks: a blank line starts a block; a multi-line block is a list.

@@ -3,7 +3,7 @@ import Base from "../../layouts/Base.astro";
 import PageHead from "../../components/PageHead.astro";
 import { loadData, techniquesUsingReadiness, mentions } from "../../lib/firai";
 const { readiness, gaps } = loadData();
-const typeLabel: Record<string, string> = { strengthen: "Strengthens an existing control" };
+const typeLabel: Record<string, string> = { strengthen: "Strengthens an existing control", new: "Introduces a new control" };
 ---
 <Base title="Forensic readiness measures" section="readiness" description="Measures a system owner can take before an AI incident so that forensic techniques have evidence to work with.">
   <PageHead title="Forensic readiness measures" crumbs={[{ label: "Matrix", href: "/" }, { label: "Readiness" }]}
