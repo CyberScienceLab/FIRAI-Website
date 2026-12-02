@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import { websiteLd, datasetLd } from "../lib/seo";
 import TechCard from "../components/TechCard.astro";
 import Maturity from "../components/Maturity.astro";
 import {
@@ -28,7 +29,7 @@ function cellItems(list: Technique[]) {
   return out;
 }
 ---
-<Base title="FIRAI" section="matrix">
+<Base title="FIRAI" section="matrix" jsonLd={[websiteLd(), datasetLd({ techniques: counts.techniques_total })]}>
   <section class="hero">
     <div class="wrap">
       <div>

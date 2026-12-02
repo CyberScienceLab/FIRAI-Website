@@ -1,9 +1,13 @@
 ---
 import "../styles/global.css";
-import { searchIndex, DATA_REPO, FIRAI_RELEASE } from "../lib/firai";
+import { DATA_REPO, FIRAI_RELEASE } from "../lib/firai";
 
-interface Props { title: string; description?: string; section?: string }
-const { title, description = "FIRAI, the Forensic Investigation Reference for AI: an open knowledge base of techniques for post-incident forensic investigation of AI systems.", section } = Astro.props;
+import { ldJson } from "../lib/seo";
+
+// jsonLd: schema.org structured data for this page (one object or a list).
+interface Props { title: string; description?: string; section?: string; jsonLd?: unknown }
+const { title, description = "FIRAI, the Forensic Investigation Reference for AI: an open knowledge base of techniques for post-incident forensic investigation of AI systems.", section, jsonLd } = Astro.props;
+const ldBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const nav = [
   { href: "/", label: "Matrix", key: "matrix" },
   { href: "/techniques/", label: "Techniques", key: "techniques" },
@@ -13,8 +17,11 @@ const nav = [
   { href: "/glossary/", label: "Glossary", key: "glossary" },
   { href: "/about/", label: "About", key: "about" },
 ];
-const idx = JSON.stringify(searchIndex());
 const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference for AI" : `${title} | FIRAI`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// Social preview card (1200x630), shared by every page.
+const ogImage = new URL("/og-image.png", Astro.site).href;
+const ogImageAlt = "FIRAI, Forensic Investigation Reference for AI: an open knowledge base for post-incident forensic investigation of AI systems.";
 ---
 <!doctype html>
 <html lang="en">
@@ -22,10 +29,24 @@ const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference f
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content={description} />
+  <meta property="og:site_name" content="FIRAI" />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
-  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:locale" content="en_CA" />
+  <meta property="og:image" content={ogImage} />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={ogImageAlt} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={ogImage} />
+  <meta name="twitter:image:alt" content={ogImageAlt} />
+  <link rel="canonical" href={canonical} />
+  {ldBlocks.map((b) => <script type="application/ld+json" set:html={ldJson(b)} />)}
   <title>{fullTitle}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
@@ -47,7 +68,7 @@ const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference f
       <div class="search" role="search">
         <label class="visually-hidden" for="site-search">Search techniques</label>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
-        <input id="site-search" type="search" placeholder="Search techniques" autocomplete="off" aria-controls="search-results" aria-expanded="false" />
+        <input id="site-search" type="search" role="combobox" aria-autocomplete="list" placeholder="Search techniques" autocomplete="off" aria-controls="search-results" aria-expanded="false" />
         <kbd aria-hidden="true">/</kbd>
         <div class="search-results" id="search-results" role="listbox"></div>
       </div>
@@ -86,7 +107,6 @@ const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference f
     </div>
   </footer>
 
-  <script is:inline type="application/json" id="firai-index" set:html={idx}></script>
   <script is:inline>
   (() => {
     const btn = document.querySelector(".menu-btn"), nav = document.getElementById("site-nav");
@@ -95,13 +115,16 @@ const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference f
       btn.setAttribute("aria-expanded", String(open));
     });
 
-    const data = JSON.parse(document.getElementById("firai-index").textContent);
+    // The index (/search-index.json) loads on first use, not with every page.
+    let data = null, loading = null;
+    const load = () => loading ??= fetch("/search-index.json").then((r) => r.json()).then((d) => (data = d)).catch(() => { loading = null; });
     const input = document.getElementById("site-search"), box = document.getElementById("search-results");
     let sel = -1;
     const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    function render(q) {
+    async function render(q) {
       q = q.trim().toLowerCase();
       if (!q) { box.classList.remove("open"); input.setAttribute("aria-expanded", "false"); return; }
+      if (!data) { await load(); if (!data || input.value.trim().toLowerCase() !== q) return; }
       const terms = q.split(/\s+/);
       const scored = data.map((t) => {
         const name = t.n.toLowerCase(), id = t.id.toLowerCase(), body = t.k.toLowerCase();
@@ -118,6 +141,7 @@ const fullTitle = title === "FIRAI" ? "FIRAI: Forensic Investigation Reference f
       box.classList.add("open");
       input.setAttribute("aria-expanded", "true");
     }
+    input.addEventListener("focus", load, { once: true });
     input.addEventListener("input", () => render(input.value));
     input.addEventListener("keydown", (e) => {
       const items = [...box.querySelectorAll("a")];
