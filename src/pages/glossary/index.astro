@@ -4,6 +4,7 @@ import PageHead from "../../components/PageHead.astro";
 import Maturity from "../../components/Maturity.astro";
 import Lifecycle from "../../components/Lifecycle.astro";
 import { loadData, getTechnique, LIFECYCLE_STAGES, LIFECYCLE_TEXT, DATA_REPO } from "../../lib/firai";
+import { glossaryLd } from "../../lib/seo";
 const { phases, evidenceClasses, maturity } = loadData();
 const absence = getTechnique("T0104")?.absence_state_vocabulary ?? [];
 const toc = [
@@ -12,10 +13,18 @@ const toc = [
   { id: "lifecycle", label: "AI lifecycle stages" },
   { id: "readiness", label: "Readiness measures and gaps" }, { id: "absence", label: "Absence states" },
 ];
+const terms = [
+  ...maturity.map((m) => ({ name: `${m.id} (maturity grade)`, description: m.meaning, id: "maturity" })),
+  { name: "White-box access", description: "Internals reachable: weights and checkpoints, source, infrastructure, server-side logs.", id: "access" },
+  { name: "Grey-box access", description: "Partial access: some internal logs, an elevated API, or telemetry beyond an ordinary user's.", id: "access" },
+  { name: "Black-box access", description: "Interface only: the examiner sees what any user or API caller sees.", id: "access" },
+  ...evidenceClasses.map((e) => ({ name: `${e.id} ${e.name}`, description: e.contents, id: "evidence-classes" })),
+  ...phases.map((p) => ({ name: `${p.id} ${p.name}`, description: p.scope, id: "phases" })),
+];
 const alignStyle = "margin-top:8px;font-family:var(--serif);font-size:.9375rem;line-height:1.6";
 const alignLabel = "display:block;font-family:var(--sans);font-size:.8125rem;color:var(--ink)";
 ---
-<Base title="Glossary" section="glossary" description="Definitions of the terms used across FIRAI: maturity, access, evidence classes, phases, lifecycle stages, readiness measures, gaps and absence states.">
+<Base title="Glossary" section="glossary" description="Definitions of the terms used across FIRAI: maturity, access, evidence classes, phases, lifecycle stages, readiness measures, gaps and absence states." jsonLd={glossaryLd(terms)}>
   <PageHead title="Glossary" crumbs={[{ label: "Matrix", href: "/" }, { label: "Glossary" }]} lede="The terms used on every FIRAI page." />
   <div class="wrap two-col">
     <nav class="toc" aria-label="On this page"><ul>{toc.map((x) => <li><a href={`#${x.id}`}>{x.label}</a></li>)}</ul></nav>

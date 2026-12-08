@@ -5,6 +5,7 @@ import Footprint from "../../../components/Footprint.astro";
 import Access from "../../../components/Access.astro";
 import Maturity from "../../../components/Maturity.astro";
 import Lifecycle from "../../../components/Lifecycle.astro";
+import { techniqueLd } from "../../../lib/seo";
 import {
   loadData, getSubTechniques, getPhase, getEvidenceClass, getReadiness, footprint, isPhaseBand,
   hasClaimProfile, neighbours, sourceFile, correctionUrl, toBlocks, mentions,
@@ -45,9 +46,11 @@ const crumbs = [
   ...(parent ? [{ label: parent.id, href: `/techniques/${parent.id}/` }] : []),
   { label: t.id },
 ];
-const desc = (t.description ?? t.notes ?? "").replace(/\s+/g, " ").slice(0, 155);
+// Meta description: the first ~155 characters, cut at a word boundary.
+const descFull = (t.description ?? t.notes ?? "").replace(/\s+/g, " ").trim();
+const desc = descFull.length <= 155 ? descFull : `${descFull.slice(0, 155).replace(/\s+\S*$/, "").replace(/[\s,;:—–-]+$/, "")}…`;
 ---
-<Base title={`${t.id} ${t.name}`} description={`${t.id} ${t.name}. ${desc}`} section="techniques">
+<Base title={`${t.id} ${t.name}`} description={`${t.id} ${t.name}. ${desc}`} section="techniques" jsonLd={techniqueLd(t, `${t.id} ${t.name}. ${desc}`, crumbs)}>
   <PageHead title={t.name} crumbs={crumbs}>
     <div slot="title" class="th-title">
       <span class="tid">{t.id}{parent && <> · sub-technique of <a href={`/techniques/${parent.id}/`}>{parent.name}</a></>}</span>

@@ -380,7 +380,7 @@ pre.cite { white-space: pre-wrap; background: var(--panel); border: 1px solid va
 
 /* AI lifecycle stages (NIST AI RMF): solid = applicable, dashed = rarely, faint = not mapped */
 .lc{flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;display:flex}
-.lc li{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:#a3afbc;align-items:center;gap:4px;padding:4px 9px;font-size:.8125rem;line-height:1.2;display:inline-flex}
+.lc li{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);align-items:center;gap:4px;padding:4px 9px;font-size:.8125rem;line-height:1.2;display:inline-flex}
 .lc li.lc-applicable{background:var(--ink);border-color:var(--ink);color:#fff}
 .lc li.lc-rarely{color:var(--ink-2);border:1px dashed #8696a7}
 .lc li small{color:var(--muted);font-size:.6875rem}
