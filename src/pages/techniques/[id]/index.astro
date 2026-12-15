@@ -8,7 +8,7 @@ import Lifecycle from "../../../components/Lifecycle.astro";
 import { techniqueLd } from "../../../lib/seo";
 import {
   loadData, getSubTechniques, getPhase, getEvidenceClass, getReadiness, footprint, isPhaseBand,
-  hasClaimProfile, neighbours, sourceFile, correctionUrl, toBlocks, mentions,
+  hasClaimProfile, neighbours, sourceFile, correctionUrl, claimProfileUrl, toBlocks, mentions,
   MATURITY_MEANING, ACCESS_LABEL, DATA_REPO, type Technique,
 } from "../../../lib/firai";
 
@@ -88,7 +88,7 @@ const desc = descFull.length <= 155 ? descFull : `${descFull.slice(0, 155).repla
     <article>
       {!written && (
         <div class="block">
-          <p class="callout stub"><strong>Core entry.</strong> This technique has its identity, grade, evidence and access recorded, but its full description and claim profile (what it does and does not establish) have not been written yet. <a href={correctionUrl(t.id)}>Help write it</a>.</p>
+          <p class="callout stub"><strong>Core entry.</strong> This technique has its identity, grade, evidence and access recorded, but its full description and claim profile (what it does and does not establish) have not been written yet. <a href={claimProfileUrl(t.id)}>Help write it</a>.</p>
         </div>
       )}
 
