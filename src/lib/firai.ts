@@ -182,6 +182,9 @@ export function sourceFile(t: Technique) {
 }
 export const correctionUrl = (subject: string) =>
   `${DATA_REPO}/issues/new?template=data-correction.yml&title=${encodeURIComponent(`[${subject}] `)}`;
+// Opens the claim profile form with the technique ID already filled in.
+export const claimProfileUrl = (id: string) =>
+  `${DATA_REPO}/issues/new?template=claim-profile.yml&title=${encodeURIComponent(`[Claim profile] ${id}`)}&record=${encodeURIComponent(id)}`;
 
 // ---------------------------------------------------------------- display
 export const ACCESS_LABEL: Record<Access, string> = { W: "White-box", G: "Grey-box", B: "Black-box" };
